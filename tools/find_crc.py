@@ -1,6 +1,7 @@
+import os
 import struct
 
-clo = open(r'C:\Users\utente\AppData\Roaming\Sonicake\Sonicake Manager\clo\cloFile.clo', 'rb').read()
+clo = open(os.path.join(os.environ.get('APPDATA', ''), 'Sonicake', 'Sonicake Manager', 'clo', 'cloFile.clo'), 'rb').read()
 low = open('tools/captures/transfer2_clone.bin', 'rb').read()[74:]
 
 clo_crc = struct.unpack_from('<I', clo, 8)[0]

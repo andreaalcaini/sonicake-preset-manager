@@ -42,7 +42,7 @@ for i in range(25):
     if os.path.exists(out_wav):
         print(f"Second {i+1}: out_wav found! Size: {os.path.getsize(out_wav)}")
     # Check if cloFile.clo in appdata was modified
-    appdata_clo = r'C:\Users\utente\AppData\Roaming\Sonicake\Sonicake Manager\clo\cloFile.clo'
+    appdata_clo = os.path.join(os.environ.get('APPDATA', ''), 'Sonicake', 'Sonicake Manager', 'clo', 'cloFile.clo')
     if os.path.exists(appdata_clo):
         mtime = os.path.getmtime(appdata_clo)
         if time.time() - mtime < 30:

@@ -1,3 +1,4 @@
+import os
 with open('data/vendor/5868USB.dll', 'rb') as f:
     dll = f.read()
 
@@ -19,7 +20,7 @@ def calc_sonicake_crc16(data):
         r10 = t2[edx]
     return (cl << 8) | r10
 
-clo = open(r'C:\Users\utente\AppData\Roaming\Sonicake\Sonicake Manager\clo\cloFile.clo', 'rb').read()
+clo = open(os.path.join(os.environ.get('APPDATA', ''), 'Sonicake', 'Sonicake Manager', 'clo', 'cloFile.clo'), 'rb').read()
 low = open('tools/captures/transfer2_clone.bin', 'rb').read()[74:]
 
 clo_crc = calc_sonicake_crc16(clo)

@@ -1,7 +1,8 @@
+import os
 import pefile
 import capstone
 
-pe = pefile.PE(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\5868USB.dll')
+pe = pefile.PE(os.path.join('data', 'vendor', '5868USB.dll'))
 image_base = pe.OPTIONAL_HEADER.ImageBase
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
 

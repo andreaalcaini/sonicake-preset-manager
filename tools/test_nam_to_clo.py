@@ -1,7 +1,7 @@
 import ctypes
 import os
 
-dll = ctypes.CDLL(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\5868USB.dll')
+dll = ctypes.CDLL(os.path.join('data', 'vendor', '5868USB.dll'))
 
 # Let's test namConvertClo
 # In 5868USB.dll, what is the signature of namConvertClo?
@@ -10,8 +10,8 @@ dll = ctypes.CDLL(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\serve
 # Wait, do we have a .nam file in data/cache/?
 # We can download a small .nam file from tone3000 to test!
 import urllib.request
-test_nam = r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\test_model.nam'
-test_clo = r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\test_model.clo'
+test_nam = os.path.join('tools', 'captures', 'test_model.nam')
+test_clo = os.path.join('tools', 'captures', 'test_model.clo')
 
 if not os.path.exists(test_nam):
     url = 'https://api.tone3000.com/storage/v1/object/public/models/ba8d7b0539e322ea.nam'

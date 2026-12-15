@@ -1,3 +1,4 @@
+import os
 import struct
 import re
 
@@ -16,7 +17,7 @@ matches = [m.start() for m in re.finditer(b'\x88\x0a\x00\x00', app_so)]
 print(f"Found {len(matches)} matches")
 
 # Look at cloFile.clo vs transfer1_clone.bin[74:]!
-clo = open(r'C:\Users\utente\AppData\Roaming\Sonicake\Sonicake Manager\clo\cloFile.clo', 'rb').read()
+clo = open(os.path.join(os.environ.get('APPDATA', ''), 'Sonicake', 'Sonicake Manager', 'clo', 'cloFile.clo'), 'rb').read()
 trans1 = open('tools/captures/transfer1_clone.bin', 'rb').read()[74:]
 
 print("clo length:", len(clo))

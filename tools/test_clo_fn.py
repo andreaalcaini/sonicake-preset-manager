@@ -1,7 +1,7 @@
 import ctypes
 import os
 
-dll = ctypes.CDLL(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\5868USB.dll')
+dll = ctypes.CDLL(os.path.join('data', 'vendor', '5868USB.dll'))
 
 # Let's inspect namConvertClo
 # Let's find out its signature:
@@ -10,7 +10,7 @@ dll = ctypes.CDLL(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\serve
 # Let's check with sample .nam file
 nam_file = None
 # Find any .nam file on the system or in cache
-for root, dirs, files in os.walk(r'C:\Users\utente'):
+for root, dirs, files in os.walk(os.path.expanduser('~')):
     for f in files:
         if f.endswith('.nam'):
             nam_file = os.path.join(root, f)
@@ -20,7 +20,7 @@ for root, dirs, files in os.walk(r'C:\Users\utente'):
 print("Found NAM file:", nam_file)
 
 if nam_file:
-    out_clo = r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\test_output.clo'
+    out_clo = os.path.join('tools', 'captures', 'test_output.clo')
     # Try calling namConvertClo(in_path, out_path, ...)
     try:
         # Check signature: in_path, out_path

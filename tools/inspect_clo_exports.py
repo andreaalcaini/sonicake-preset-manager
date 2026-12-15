@@ -1,7 +1,7 @@
 import ctypes
 import os
 
-dll = ctypes.CDLL(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\5868USB.dll')
+dll = ctypes.CDLL(os.path.join('data', 'vendor', '5868USB.dll'))
 
 # Let's inspect exports related to clo
 for attr in dir(dll):
@@ -11,7 +11,7 @@ for attr in dir(dll):
 # Let's test calling namConvertCloData
 # Let's check its signature in 5868USB.dll
 import pefile
-pe = pefile.PE(r'C:\Users\utente\Documents\Siti\sonicake-preset-manager\server\5868USB.dll')
+pe = pefile.PE(os.path.join('data', 'vendor', '5868USB.dll'))
 exports = {exp.name.decode(): exp.address for exp in pe.DIRECTORY_ENTRY_EXPORT.symbols if exp.name}
 for name in sorted(exports.keys()):
     if 'clo' in name.lower() or 'nam' in name.lower():

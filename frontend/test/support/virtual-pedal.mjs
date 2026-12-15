@@ -50,7 +50,7 @@ export class VirtualPedal {
    * @param {number} [options.commitMs]  time the pedal needs to commit a flashed slot
    * @param {'all'|'none'|number} [options.flashAck]  ACK every flash packet, none, or only the first N
    */
-  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all' } = {}) {
+  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false } = {}) {
     this.site = site;
     this.transport = transport;
     this.commitMs = commitMs;
@@ -81,6 +81,14 @@ export class VirtualPedal {
     this.imports = [];
     this.lastFrameAt = 0;
     this.minGap = Infinity;
+    // CherryPi custom firmware (EML CFW 0.37): answers 12 3B-3F and checks 11 3B-3E like the pedal
+    this.cfw = cfw;
+    this.cfwWrites = [];
+    this.macros = [255, 255, 255, 255, 255, 255, 255, 255, ...Array(4).fill([0, 60, 10, 40, 0, 100]).flat()];
+    this.stomps = [0b100, 0b10000000]; // DRV on the left switch, DLY on the right one
+    this.acid = { block: 1, sel: 0, valid: false, steps: Array(16).fill(63) };
+    this.display = [5, 6, 2, 0, 10, 0, 1, 0];
+    this.catalog = CFW_CATALOG;
   }
 
   /** Plug the pedal into the site's connection object */
@@ -120,7 +128,7 @@ export class VirtualPedal {
     }, delay);
   }
 
-  ack() { this.respond(Uint8Array.from([0x14, 0x08, 0x00])); }
+  ack(code = 0) { this.respond(Uint8Array.from([0x14, 0x08, code])); }
 
   commitIfDue() {
     if (this.pendingCommit && Date.now() >= this.committingUntil) {
@@ -165,12 +173,15 @@ export class VirtualPedal {
       if (!this.stream) { this.errors.push('frame di stream senza intestazione'); return; }
       this.stream.chunks[idx] = payload.slice(0, len);
       if (this.stream.flash) this.flashPacketsReceived++;
+      const complete = this.stream.chunks.filter(Boolean).length === total;
       const ackThis = !this.stream.flash || this.flashAck === 'all' || (typeof this.flashAck === 'number' && idx < this.flashAck);
-      if (ackThis) this.ack();
-      if (this.stream.chunks.filter(Boolean).length === total) {
+      if (ackThis && !(complete && !this.stream.flash)) this.ack();
+      if (complete) {
         const data = Uint8Array.from(this.stream.chunks.flat());
+        const flash = this.stream.flash;
         this.stream = null;
-        this.onStream(data, total);
+        const code = this.onStream(data, total);
+        if (!flash) this.ack(code ?? 0);
       }
       return;
     }
@@ -180,6 +191,7 @@ export class VirtualPedal {
     const busy = Date.now() < this.committingUntil;
     this.commands.push({ p, busy });
     if (p[0] === 0x12) {
+      if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3F) return this.cfwRead(p);
       if (p[1] === 0x24) return this.respond(this.slotNamesPayload('clone'));
       if (p[1] === 0x20) return this.respond(this.slotNamesPayload('ir'));
       if (p[1] === 0x40) {
@@ -204,6 +216,7 @@ export class VirtualPedal {
       if (p[1] === 0x49 && p[2] === 0x09 && !busy) this.ampMode = p[6];
       if (p[1] === 0x47 && p[2] === 0x09 && !busy) { this.activeClone = p[10]; this.respond(Uint8Array.from([0x12, 0x45, 0x01])); }
       if (p[1] === 0x4A) this.presets[p[2]].name = ascii(Uint8Array.from(p.slice(6, 16)));
+      if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3E) return this.ack(this.cfwWrite(p) ? 0 : 1);
       this.ack();
     }
   }
@@ -223,8 +236,85 @@ export class VirtualPedal {
     } else if (data[0] === 0x11 && data[1] === 0x4F) {
       this.imports.push({ slot: data[2], len: data.length });
       this.presets[data[2]] = { name: ascii(data.subarray(6, 22)), raw: data.slice(6) };
+    } else if (this.cfw && data[0] === 0x11 && data[1] >= 0x3B && data[1] <= 0x3E) {
+      return this.cfwWrite(Array.from(data)) ? 0 : 1;
     } else {
       this.errors.push(`stream sconosciuto ${data[0].toString(16)} ${data[1].toString(16)}`);
     }
   }
+
+  cfwRead(p) {
+    const u16 = (v) => [v & 0xFF, v >> 8];
+    if (p[1] === 0x3B) return this.respond(Uint8Array.from([0x12, 0x3B, ...this.macros]));
+    if (p[1] === 0x3C) return this.respond(Uint8Array.from([0x12, 0x3C, ...u16(this.stomps[0]), ...u16(this.stomps[1])]));
+    if (p[1] === 0x3E) return this.respond(Uint8Array.from([0x12, 0x3E, ...this.display]));
+    if (p[1] === 0x3D) {
+      const n = p[2] ?? 0;
+      if (n >= 1 && n <= 8) return this.respond(Uint8Array.from([0x12, 0x3D, n, ...Array.from({ length: 16 }, (_, i) => (i % 4 === 0 ? n + i : 63))]));
+      const a = this.acid;
+      return this.respond(Uint8Array.from([0x12, 0x3D, 0, a.block, a.block ? a.sel : 255, a.valid ? 1 : 0, ...a.steps]));
+    }
+    if (p[1] === 0x3F) {
+      const counts = this.catalog.map(b => b.length);
+      if (p[2] === 0) return this.respond(Uint8Array.from([0x12, 0x3F, 0, ...'0.37'.split('').map(c => c.charCodeAt(0)), 1, 2, 3, 4, 10, ...counts]));
+      const [blk, first, n] = [p[3], p[4], p[5]];
+      const out = [0x12, 0x3F, 1, blk, first, 0];
+      const str = (s) => [s.length, ...s.split('').map(c => c.charCodeAt(0))];
+      const f = (v) => { const d = new DataView(new ArrayBuffer(4)); d.setFloat32(0, v, true); return [0, 1, 2, 3].map(i => d.getUint8(i)); };
+      for (const m of this.catalog[blk].slice(first, first + n)) {
+        out.push(m.id & 0xFF, (m.id >> 8) & 0xFF, (m.id >> 16) & 0xFF, (m.id >>> 24) & 0xFF, m.params.length, ...str(m.name));
+        for (const q of m.params) out.push(...str(q.name), ...f(q.min), ...f(q.max), ...f(q.step), ...f(q.def), q.dsp);
+        out[5]++;
+      }
+      return this.respond(Uint8Array.from(out));
+    }
+  }
+
+  /** Same checks as the CFW; returns false (ACK 01) for a write the pedal would reject */
+  cfwWrite(p) {
+    const r = p.slice(2);
+    this.cfwWrites.push(p.slice());
+    const bits = (v) => v.toString(2).replace(/0/g, '').length;
+    if (p[1] === 0x3B) {
+      if (r.length !== 32) return false;
+      for (let s = 0; s < 4; s++) {
+        const [b, q] = [r[2 * s], r[2 * s + 1]];
+        if (b === 255 ? q !== 255 : b >= 10 || q >= 8) return false;
+        for (let l = 0; l < s; l++) if (b !== 255 && r[2 * l] === b && r[2 * l + 1] === q) return false;
+        const a = r.slice(8 + 6 * s, 14 + 6 * s);
+        if (a[0] > 2 || a.slice(1).some(v => v > 100) || (a[0] === 2 && (a[2] > 3 || a[3] > 1))) return false;
+      }
+      this.macros = r;
+    } else if (p[1] === 0x3C) {
+      if (r.length !== 4) return false;
+      const [l, rr] = [r[0] | (r[1] << 8), r[2] | (r[3] << 8)];
+      if (l >= 1024 || rr >= 1024 || (l & rr) || bits(l) > 3 || bits(rr) > 3) return false;
+      this.stomps = [l, rr];
+    } else if (p[1] === 0x3D) {
+      if (r.length !== 18 || !r[0] || r[0] > 3 || ((r[0] & 2) && (r[1] > 8 || !this.acid.block))
+        || ((r[0] & 1) && r.slice(2).some(s => (s & 63) !== 63 && (s & 63) > 47))) return false;
+      if (r[0] & 1) { this.acid.steps = r.slice(2); this.acid.valid = true; }
+      if (r[0] & 2) this.acid.sel = r[1];
+    } else {
+      const range = [[1, 7], [1, 7], [0, 6], [0, 1], [0, 12], [0, 7], [0, 1], [0, 1]];
+      if (r.length !== 8 || r.some((v, i) => v < range[i][0] || v > range[i][1])) return false;
+      this.display = r;
+    }
+    return true;
+  }
 }
+
+const prm = (name, dsp, max = 100, def = 50) => ({ name, min: 0, max, step: 1, def, dsp });
+/** Small CFW effect catalog: 10 blocks, Acid in FX1 */
+export const CFW_CATALOG = [
+  [{ id: 0x1b000001, name: 'Gate', params: [prm('Thresh', 0)] }],
+  [{ id: 0x02000001, name: 'Chorus', params: [prm('Depth', 0), prm('Rate', 1)] }, { id: 0x020000a0, name: 'Acid', params: [prm('Cutoff', 0), prm('Reso', 1), prm('Decay', 2), prm('Accent', 3)] }],
+  [{ id: 0x03000001, name: 'Tube OD', params: [prm('Gain', 0), prm('Tone', 1), prm('Level', 2)] }],
+  [{ id: 0x07000001, name: 'Brit 800', params: [prm('Gain', 0), prm('Bass', 1), prm('Mid', 2), prm('Treble', 3), prm('Vol', 4)] }],
+  [{ id: 0x08000001, name: 'V30 4x12', params: [] }],
+  [{ id: 0x09000001, name: 'EQ 5', params: [prm('Low', 1, 12, 0), prm('High', 0, 12, 0)] }],
+  [{ id: 0x0a000001, name: 'Phaser', params: [prm('Rate', 0)] }],
+  [{ id: 0x0b000001, name: 'Analog', params: [prm('Time', 0, 2000, 400), prm('Fdbk', 1), prm('Mix', 2)] }],
+  [{ id: 0x0c000001, name: 'Hall', params: [prm('Decay', 0), prm('Mix', 1)] }],
+  [{ id: 0x0f000000, name: 'Clone 1', params: [] }]
+];

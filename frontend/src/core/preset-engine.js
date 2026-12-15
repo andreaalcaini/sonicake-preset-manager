@@ -30,6 +30,7 @@ import {
   decodeNativePresetNames
 } from './protocol.js';
 import { PrstParser } from './prst-parser.js';
+import { cherryPi } from './cherrypi.js';
 
 /** Longest name the official apps allow when renaming a Clone AMP / User IR slot */
 export const SLOT_RENAME_MAX = 10;
@@ -355,6 +356,12 @@ export class PresetEngine {
     if (message) {
       const shown = Array.from(message.payload.slice(0, 16), b => b.toString(16).padStart(2, '0')).join(' ');
       connection.log(`Ricevuto: ${shown}${message.payload.length > 16 ? ` … (${message.payload.length} byte)` : ''}`, 'info');
+    }
+
+    // CherryPi firmware answers (12 3A-3F) and its own live reads (12 41) belong to cherrypi.js
+    if (message && message.payload[0] === 0x12 && ((message.payload[1] >= 0x3A && message.payload[1] <= 0x3F)
+        || (message.payload[1] === 0x41 && cherryPi.liveReadPending && !this.isWaitingForPresetDump))) {
+      return;
     }
 
     // 1. Clone Amp / NAM Names Response (signature: 01020204)

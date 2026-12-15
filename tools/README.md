@@ -9,8 +9,10 @@ compiler server.
 - The captures they read and write (`*.bin`, `*.nam`, `*.clo`, `capture_*.json`) live in
   `tools/captures/`, which is never committed: captures can contain preset names. The small ones the
   automated tests need are in [`frontend/test/fixtures/`](../frontend/test/fixtures/).
-- Several scripts still use absolute paths of the machine they were written on, or of a Sonicake
-  Manager installation: adjust them before running.
+- The vendor files they read are never committed: `5868USB.dll` goes in `data/vendor/`, the other paths
+  point to a local Sonicake Manager installation (`C:\Program Files\Sonicake\...`, `%APPDATA%\Sonicake\...`).
+  Their outputs (for example `dump_qme20_items.py` > `tools/qme20_items.txt`, a dump of the vendor module
+  data) stay local and are ignored by git.
 - `sniff_import.bat` / `sniff_import.py` record the SysEx traffic of Sonicake Manager (Windows) into
   a new `tools/captures/capture_<date>.json`.
 

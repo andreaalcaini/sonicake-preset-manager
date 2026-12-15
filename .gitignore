@@ -61,3 +61,14 @@ backend/nam2clo/build/
 # Small protocol captures used by the automated tests
 !frontend/test/fixtures/
 !frontend/test/fixtures/**
+
+# Vendor and personal data never committed (open source distribution)
+tools/qme20_items.txt
+*.dylib
+*.apk
+*.wav
+*.nam
+*.clo
+!frontend/test/fixtures/*.clo
+*.prst
+.claude/

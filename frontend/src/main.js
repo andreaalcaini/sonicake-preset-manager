@@ -25,6 +25,8 @@ import { SharePresetModal } from './components/SharePresetModal.js';
 import { ImportBundleModal } from './components/ImportBundleModal.js';
 import { SetlistModal } from './components/SetlistModal.js';
 import { BackingTrackModal } from './components/BackingTrackModal.js';
+import { CherryPiModal } from './components/CherryPiModal.js';
+import { cherryPi } from './core/cherrypi.js';
 import { decodePresetBundle } from './utils/bundle-encoder.js';
 import { FEATURES, applyFeatureFlags } from './config/features.js';
 import { notify } from './components/ui-feedback.js';
@@ -84,6 +86,8 @@ class App {
     const helpModal = new HelpModal(document.getElementById('helpModalOverlay'));
     const importBundleModal = new ImportBundleModal(document.getElementById('importBundleModalOverlay'));
     const shareModal = new SharePresetModal(document.getElementById('shareModalOverlay'), importBundleModal);
+    const cherryPiModal = new CherryPiModal(document.getElementById('cherryPiModalOverlay'));
+    this.cherryPiModal = cherryPiModal;
 
     // Store references
     this.signalChain = signalChain;
@@ -173,8 +177,13 @@ class App {
         : 'Non connessa';
 
       if (status.isConnected) {
-        // Auto sync all Clone Amps, User IRs, and 100 presets on connection
-        setTimeout(() => presetEngine.runInitialSyncSequence(), 300);
+        // Auto sync all Clone Amps, User IRs, and 100 presets on connection, then look for the
+        // CherryPi custom firmware (a stock firmware ignores its request)
+        setTimeout(async () => {
+          await presetEngine.runInitialSyncSequence();
+          await new Promise(r => setTimeout(r, 1500));
+          if (connection.isConnected) cherryPi.detect().catch(() => {});
+        }, 300);
       }
     });
 
@@ -246,6 +255,10 @@ class App {
 
     document.getElementById('btnOpenStage')?.addEventListener('click', () => {
       stageModeModal.open();
+    });
+
+    document.getElementById('btnOpenCherryPi')?.addEventListener('click', () => {
+      cherryPiModal.open();
     });
 
     document.getElementById('btnOpenHelp')?.addEventListener('click', () => {

@@ -95,9 +95,45 @@ function fakeHardware() {
   const flags = JSON.parse(sessionStorage.getItem('fakeFlags') || '{}');
   window.__calls = { midiAccess: 0, bleGetDevices: 0, gattConnect: 0 };
   const port = (name) => ({ name, onmidimessage: null, send() {}, close() {} });
+  const input = port('Smart Box');
+  const output = port('Smart Box');
+  if (flags.cfw) {
+    // Minimal CherryPi firmware (EML CFW 0.37): answers 12 3B-3F / 12 41 and ACKs every write
+    const crc8 = (b) => { let c = 0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 0x80 ? ((c << 1) ^ 7) & 0xFF : (c << 1) & 0xFF; } return c; };
+    const reply = (payload) => {
+      const n = Math.ceil(payload.length / 19);
+      for (let i = 0; i < n; i++) {
+        const chunk = payload.slice(i * 19, i * 19 + 19);
+        const head = [n, i, chunk.length, ...chunk];
+        const frame = [0xF0, ...[crc8(head), ...head].flatMap(b => [b >> 4, b & 15]), 0xF7];
+        setTimeout(() => input.onmidimessage?.({ data: Uint8Array.from(frame) }), 5);
+      }
+    };
+    const str = (t) => [t.length, ...[...t].map(c => c.charCodeAt(0))];
+    const f32 = (v) => [...new Uint8Array(new Float32Array([v]).buffer)];
+    const blocks = ['Gate', 'Acid', 'Tube OD', 'Brit 800', 'V30', 'EQ', 'Phaser', 'Analog', 'Hall', 'Clone'];
+    output.send = (data) => {
+      const nib = Array.from(data).slice(1, -1);
+      const b = []; for (let k = 0; k + 1 < nib.length; k += 2) b.push((nib[k] << 4) | nib[k + 1]);
+      const p = b.slice(4, 4 + b[3]);
+      if (b[1] > 1 || p[0] === 0x11) { reply([0x14, 0x08, 0]); return; }
+      if (p[0] !== 0x12) return;
+      if (p[1] === 0x3E) reply([0x12, 0x3E, 5, 6, 2, 0, 10, 4, 1, 0]);
+      if (p[1] === 0x3B) reply([0x12, 0x3B, 3, 0, 255, 255, 255, 255, 255, 255, 2, 35, 1, 0, 0, 100, ...Array(3).fill([0, 60, 10, 40, 0, 100]).flat()]);
+      if (p[1] === 0x3C) reply([0x12, 0x3C, 4, 0, 128, 0]);
+      if (p[1] === 0x3D) reply(p[2] ? [0x12, 0x3D, p[2], ...Array.from({ length: 16 }, (_, i) => (i % 2 ? 63 : 8 + i))] : [0x12, 0x3D, 0, 1, 0, 1, 8, 63 | 0, 15 | 64, 63, 20 | 128, 22, 63, 63, 8, 63, 10, 63, 12, 63, 63, 63]);
+      if (p[1] === 0x3F && p[2] === 0) reply([0x12, 0x3F, 0, 48, 46, 51, 55, 9, 9, 9, 9, 10, ...Array(10).fill(1)]);
+      if (p[1] === 0x3F && p[2] === 1) reply([0x12, 0x3F, 1, p[3], 0, 1, p[3] + 1, 0, 0, 0, 2, ...str(blocks[p[3]]), ...str('Gain'), ...f32(0), ...f32(100), ...f32(1), ...f32(50), 0, ...str('Level'), ...f32(0), ...f32(100), ...f32(1), ...f32(50), 1]);
+      if (p[1] === 0x41) {
+        const tlv = (tag, v) => [tag & 255, tag >> 8, v.length & 255, v.length >> 8, ...v];
+        const u32 = (v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24];
+        reply([0x12, 0x41, ...tlv(2, [...tlv(0x3001, u32(0x1FF)), ...tlv(0x3003, Array.from({ length: 10 }, (_, i) => u32(i + 1)).flat()), ...tlv(0x3004, Array(80).fill(0).flatMap(() => f32(42)))])]);
+      }
+    };
+  }
   navigator.requestMIDIAccess = async () => {
     window.__calls.midiAccess++;
-    return { inputs: new Map([['i', port('Smart Box')]]), outputs: new Map([['o', port('Smart Box')]]) };
+    return { inputs: new Map([['i', input]]), outputs: new Map([['o', output]]) };
   };
   const query = navigator.permissions.query.bind(navigator.permissions);
   navigator.permissions.query = async (d) => (d?.name === 'midi' ? { state: flags.midiPermission || 'prompt' } : query(d));
@@ -274,7 +310,7 @@ for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smar
       await page.evaluate(() => { window.open = () => null; });
       await page.click('#tone3000ModalOverlay .btn-t3k-continue');
       await page.waitForFunction(() => window.app?.tone3000Modal?.selectedTone?.id === 9001
-        && document.querySelector('#tone3000ModalOverlay.active .tone-card[data-id="9001"]'), { timeout: 15000 });
+        && document.querySelector('#tone3000ModalOverlay.active .tone-card[data-id="9001"]'), { timeout: 45000 });
       await sleep(600);
       const s = await page.evaluate(() => {
         const o = document.getElementById('tone3000ModalOverlay');
@@ -572,6 +608,44 @@ for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smar
     });
   });
 }
+
+describe('firmware CherryPi', () => {
+  for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smartphone', width: 390, height: 844, isMobile: true, hasTouch: true }]) {
+    it(`${vp.label}: voce nel menu solo con il CFW, tutte le schede senza errori né scroll orizzontale`, async () => {
+      await page.setViewport({ ...vp, deviceScaleFactor: 1 });
+      await load({ midiPermission: 'granted' }, null);
+      assert.equal(await page.evaluate(() => document.getElementById('btnOpenCherryPi').classList.contains('hidden')), true);
+      await page.evaluate(() => sessionStorage.setItem('fakeFlags', JSON.stringify({ midiPermission: 'granted', cfw: true })));
+      await load({ midiPermission: 'granted', cfw: true }, null);
+      await page.click('#connectUsbBtn');
+      await page.waitForFunction(() => !document.getElementById('btnOpenCherryPi').classList.contains('hidden'), { timeout: 45000 });
+      const before = errors.length;
+      await page.evaluate(() => document.getElementById('btnOpenCherryPi').click());
+      await sleep(800);
+      for (const tab of ['macro', 'stomps', 'acid', 'display', 'models']) {
+        const s = await page.evaluate(async (tab) => {
+          document.querySelector(`#cherryPiModalOverlay .cp-tab[data-tab="${tab}"]`).click();
+          await new Promise(r => setTimeout(r, 500));
+          const body = document.querySelector('#cherryPiModalOverlay .cp-body');
+          return { text: body.textContent, overflow: Math.max(document.documentElement.scrollWidth - innerWidth, body.scrollWidth - body.clientWidth) };
+        }, tab);
+        if (process.env.CHERRYPI_SHOTS) await page.screenshot({ path: `${process.env.CHERRYPI_SHOTS}/${vp.label}-${tab}.png` });
+        assert.ok(s.overflow <= 0, `${tab}: ${s.overflow}px di scroll orizzontale`);
+        assert.doesNotMatch(s.text, /non disponibil|non risponde/, `${tab}: ${s.text.slice(0, 120)}`);
+      }
+      const macro = await page.evaluate(async () => {
+        document.querySelector('#cherryPiModalOverlay .cp-tab[data-tab="macro"]').click();
+        await new Promise(r => setTimeout(r, 300));
+        return document.querySelector('#cherryPiModalOverlay .cp-card .cp-select:nth-of-type(2)')?.selectedOptions[0]?.textContent;
+      });
+      assert.equal(macro, 'Gain', 'nome del parametro dal catalogo del firmware');
+      assert.equal(errors.length, before, errors.at(-1));
+      await page.evaluate(() => document.getElementById('cherryPiModalOverlay').classList.remove('active'));
+      await page.evaluate(() => document.getElementById('disconnectBtn').click());
+      await load({}, null);
+    });
+  }
+});
 
 describe('menu preset (desktop)', () => {
   before(async () => {

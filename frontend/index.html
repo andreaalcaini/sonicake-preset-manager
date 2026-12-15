@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/src/styles/tone3000.css">
   <link rel="stylesheet" href="/src/styles/drums-tuner.css">
   <link rel="stylesheet" href="/src/styles/studio.css">
+  <link rel="stylesheet" href="/src/styles/cherrypi.css">
 </head>
 <body class="bg-zinc-950 text-zinc-100 font-sans h-full overflow-hidden flex flex-col select-none antialiased">
   <!-- SonicLink Header Deck -->
@@ -84,6 +85,10 @@
                 <span class="text-[10px] text-zinc-500">Se disattivo, le modifiche dal sito valgono per il preset attivo sulla pedaliera</span>
               </span>
               <span id="followPedalSwitch" class="sl-switch small shrink-0"></span>
+            </button>
+            <button id="btnOpenCherryPi" class="hidden w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-200 hover:text-white hover:bg-zinc-800 rounded-lg transition text-left" title="Macro, Stomps, ACID, Display e modelli del firmware CherryPi">
+              <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+              <span>Firmware CherryPi</span>
             </button>
             <button id="btnDisconnectMenu" class="hidden w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-rose-300 hover:text-white hover:bg-zinc-800 rounded-lg transition text-left">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -266,6 +271,7 @@
   <div class="modal-overlay" id="importBundleModalOverlay"></div>
   <div class="modal-overlay" id="setlistModalOverlay"></div>
   <div class="modal-overlay" id="backingTrackModalOverlay"></div>
+  <div class="modal-overlay" id="cherryPiModalOverlay"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

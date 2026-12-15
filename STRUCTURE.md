@@ -35,6 +35,7 @@ sonicake-preset-manager/
 │   │   │   ├── connection.js   # Trasporto MIDI & BLE, invio/ricezione SysEx, riconnessione dopo il ricaricamento
 │   │   │   ├── protocol.js     # Framing SysEx, CRC16 (VTSI), CRC8 SMBus PEC (0x07), convertitore Low Model
 │   │   │   ├── preset-engine.js # State machine 50 preset, flash streaming (Clone AMP & IR), export/import, swap
+│   │   │   ├── cherrypi.js     # Firmware custom CherryPi (EML CFW): rilevamento, Macro, Stomps, ACID, Display, catalogo modelli
 │   │   │   └── prst-parser.js  # Parser file .prst
 │   │   ├── components/
 │   │   │   ├── Tone3000Modal.js    # Memory Manager (10 slot), libreria TONE3000 (login, Sfoglia, elenchi), Drag&Drop, progress SysEx
@@ -43,6 +44,7 @@ sonicake-preset-manager/
 │   │   │   ├── PresetList.js       # Gestione 50 preset (U01-U50)
 │   │   │   ├── PresetDropdown.js   # Menu a tendina della barra preset (desktop): ricerca, Utente/Fabbrica
 │   │   │   ├── UpdateBanner.js     # Barra "aggiornamento disponibile" (non ricarica durante una scrittura)
+│   │   │   ├── CherryPiModal.js    # Finestra "Firmware CherryPi" (menu Altro, solo se la pedaliera ha il CFW)
 │   │   │   ├── ui-feedback.js      # Avvisi (notify), dialog di testo (askText) e conferma (askConfirm)
 │   │   │   ├── PresetPickerDialog.js
 │   │   │   ├── SlotTransferModal.js
@@ -52,7 +54,7 @@ sonicake-preset-manager/
 │   │   │   ├── compiler-bridge.js  # Client del compiler (/api sulla stessa origine, NAM → Low Model 2.696 byte)
 │   │   │   ├── tone3000.js         # API ufficiale TONE3000: OAuth PKCE nel popup, token, elenchi, download dei file
 │   │   │   └── update-check.js     # Confronta la versione compilata con /version.json pubblicato
-│   │   ├── styles/             # main.css, studio.css, tone3000.css, knobs.css, rack.css, drums-tuner.css
+│   │   ├── styles/             # main.css, studio.css, tone3000.css, knobs.css, rack.css, drums-tuner.css, cherrypi.css
 │   │   └── utils/
 │   │       └── bundle-encoder.js   # Codifica link/bundle di condivisione
 │   ├── public/                 # Grafica originale (assets/ui/), loghi TONE3000 (assets/tone3000/), manifest PWA, service worker,
@@ -76,7 +78,7 @@ sonicake-preset-manager/
 │   ├── test/                   # Limiti di sicurezza del compiler (Python unittest)
 │   └── README.md
 ├── docs/
-│   └── PROTOCOL.md             # Protocollo della pedaliera: frame, comandi, flash, export/import, rinomina
+│   └── PROTOCOL.md             # Protocollo della pedaliera: frame, comandi, flash, export/import, rinomina, firmware CherryPi
 ├── tools/                      # Script di reverse engineering (storici, non usati dal sito né dal server)
 │   ├── make_ui_assets.py       # Genera la grafica originale del sito (frontend/public/assets/ui/)
 │   └── captures/               # Catture locali dello sniffer e dump (mai committate)

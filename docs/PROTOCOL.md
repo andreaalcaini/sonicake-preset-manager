@@ -120,3 +120,20 @@ IR:     11 22 <slot> 00 10 0A  + nome (16 byte, padding a zero)    = 22 byte
 
 `DRV-AMP-IR-EQ` è un blocco fisso. Si muovono solo NR, FX1, FX2, DLY e RVB, che scavalcano il blocco come unità: 6 unità danno le 720 combinazioni di `chainOrderCommands`.
 `moveChainModule()` calcola il nuovo ordine; `setChainOrder()` rifiuta qualsiasi routing che non sia nella libreria.
+
+## 8. Firmware custom CherryPi (EML CFW)
+
+Firmware della comunità (Emerald Moon Labs) per la famiglia Smart Box, si installa con Sonicake Manager. Stesso trasporto (frame da 19 byte, CRC8 `0x07`); comandi in più, ricavati dall'editor web ufficiale del firmware. Implementazione: `frontend/src/core/cherrypi.js`, test `frontend/test/engine/cherrypi.test.mjs` (pedaliera virtuale con `cfw: true`).
+
+| Lettura | Scrittura | Contenuto |
+|---|---|---|
+| `12 3E` | `11 3E` + 8 B | Display: LED switch preset (1-7), LED switch stomp (1-7), colore numero (0-6), LED 100/50% (0-1), sfondo (0-12), intensità (0-7), frecce, solo batteria. **Un firmware originale non risponde: così si rileva il CFW (0.36+).** |
+| `12 3B` | `11 3B` + 32 B | 4 macro: 4 × (blocco, parametro) [`FF FF` = libera], poi 4 × (modo 0 Knob / 1 Env / 2 LFO + 5 valori 0-100). Env: Sens, Attack, Release, Min, Max. LFO: Rate, Forma (0-3), Sync (0-1), Min, Max. Un parametro su una sola macro. |
+| `12 3C` | `11 3C` + 4 B | Footswitch STOMP: sinistro, destro = u16 LE, bitmask dei blocchi 0-9 (NR, FX1, DRV, AMP, IR, EQ, FX2, DLY, RVB, Clone), max 3 bit, disgiunti. `12 4D` spontaneo = assegnazione cambiata sulla pedaliera. |
+| `12 3D 00` / `12 3D n` | `11 3D` flag sel + 16 step | ACID (modello Acid in FX1/FX2): stato (blocco, pattern scelto 0 = utente / 1-8 integrati, valido, 16 step) o pattern integrato `n`. Step = nota 0-47 (E1-D#5) o `3F` pausa, `0x40` accento, `0x80` slide. Flag 1 = scrive gli step, 2 = sceglie il pattern. |
+| `12 3F 00` | — | Catalogo (CFW 0.37): versione ASCII, hash u32, numero di modelli per ciascuno dei 10 blocchi. |
+| `12 3F 01 blk first n` | — | Modelli del blocco: id u32, nome, parametri (nome, min, max, step, default f32, indice DSP). |
+
+- Risposta a ogni scrittura: `14 08 00` accettata, `14 08 01` rifiutata (valori fuori dai limiti). Il sito valida prima di inviare, attende l'ACK di ogni frame (max 1 s, ≥ 9 ms tra i frame) e, se manca o è `01`, rilegge lo stato dalla pedaliera. Nessuna ritrasmissione.
+- Modello e parametri usano i comandi originali `11 47 blk blk id` e `11 48 blk dsp f32` con gli id del catalogo; lo stato dal vivo è il dump TLV `12 41`.
+- Le modifiche valgono dal vivo: la pedaliera le conserva con SAVE (il display lo tiene da sola). Nessuna scrittura tocca gli slot U01-U50 né la flash dei Clone/IR.

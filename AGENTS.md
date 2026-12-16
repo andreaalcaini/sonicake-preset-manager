@@ -7,6 +7,23 @@ Le sezioni generali derivano da [andreaalcaini/agents-guideline](https://github.
 
 ---
 
+## 🧭 Progetto: Inizio e fine sessione
+
+1. **All'inizio** leggi [HANDOFF.md](HANDOFF.md) (stato, priorità, prove in attesa) e l'ultima Fase di [NOTES.md](NOTES.md). Le priorità date da Andrea nella conversazione vincono.
+2. **Alla fine** aggiungi una Fase a `NOTES.md` (fatto, verificato, "Da provare sulla pedaliera:") e aggiorna `HANDOFF.md`. È l'ultima cosa che fa ogni sessione, anche se il lavoro si interrompe a metà.
+3. **Etichette di certezza** su ogni fatto di protocollo (`docs/PROTOCOL.md`, `NOTES.md`): **[C]** confermato da cattura, test byte per byte o prova sulla pedaliera; **[P]** probabile; **[?]** ipotesi. Si passa a [C] solo con la prova, citata in una Fase.
+4. **Cancello hardware**: nessuna modifica al protocollo arriva sulla pedaliera senza test nella pedaliera virtuale, confronto con una cattura (dove esiste) e una Fase in `NOTES.md` con istruzioni precise per la prova.
+
+| File | A cosa serve |
+|---|---|
+| [HANDOFF.md](HANDOFF.md) | "Leggi prima questo": stato, punti aperti, prompt di avvio di una sessione |
+| [NOTES.md](NOTES.md) | Diario a Fasi numerate con le prove |
+| [CHANGELOG.md](CHANGELOG.md) | Novità per versione |
+| [STRUCTURE.md](STRUCTURE.md) | Mappa di file, porte, container, variabili |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | Protocollo della pedaliera con le etichette di certezza |
+
+---
+
 ## 🚨 REGOLA AUREA: Cloudflare Tunnel Mesh (`cloudflared-mesh`)
 
 Ogni volta che crei o modifichi un file `docker-compose.yml` per aggiungere un nuovo servizio, devi:
@@ -198,6 +215,9 @@ Il protocollo completo (framing, comandi, risposte, formati) è in [docs/PROTOCO
 - Commit atomici e descrittivi (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`).
 - **Nessuna attribuzione AI nei commit e nelle PR**: niente `Co-Authored-By: Claude …` né "Generated with Claude Code". L'unico autore è Andrea (GitHub mostra i co-autori tra i contributors).
 - Branch principale: `master`, sincronizzato con `origin/master`.
+- **Niente lavoro a metà su `master`**: ogni push pubblica il sito. Un lavoro interrotto va su un ramo temporaneo `wip/<argomento>`, unito e cancellato quando è finito.
+- I commit che toccano il protocollo dicono nel corpo come sono stati verificati (es. "Verificato: pedaliera virtuale, 27/27 frame identici alla cattura").
+- **Versioni**: tag `vX.Y.Z` a ogni gruppo di funzioni concluso, con la sezione in [CHANGELOG.md](CHANGELOG.md) e `version` aggiornata in `package.json` e `frontend/package.json`.
 
 ---
 
@@ -211,4 +231,5 @@ Il protocollo completo (framing, comandi, risposte, formati) è in [docs/PROTOCO
 - [ ] `prompt*.txt`, `.env` e i file vendor sono esclusi da `git status`?
 - [ ] Se hai toccato `docker-compose.yml`: nuovi servizi esposti sono su `cloudflared-mesh` con alias confermato dall'utente?
 - [ ] Se hai toccato il Dockerfile: gli stage di build/installazione usano `--platform=$BUILDPLATFORM` e nessun file vendor entra nell'immagine?
+- [ ] `NOTES.md` (nuova Fase) e `HANDOFF.md` sono aggiornati?
 - [ ] I commit sono stati pushati su `origin/master`?

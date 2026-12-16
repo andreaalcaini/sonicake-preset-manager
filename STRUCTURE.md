@@ -88,6 +88,11 @@ sonicake-preset-manager/
 ├── .gitattributes              # Fine riga LF, binari marcati
 ├── docker-compose.yml          # Servizio di produzione sulla rete cloudflared-mesh
 ├── .env.example                # Template variabili d'ambiente di docker compose
+├── HANDOFF.md                  # Leggi prima questo: stato, punti aperti, prompt di avvio di una sessione
+├── NOTES.md                    # Diario a Fasi numerate: cosa è cambiato, come è verificato, cosa provare sulla pedaliera
+├── CHANGELOG.md                # Novità per versione (tag vX.Y.Z)
+├── AGENTS.md, CLAUDE.md        # Regole per le sessioni AI e gli sviluppatori
+├── CONTRIBUTING.md             # Come contribuire
 ├── LICENSE                     # MIT
 ├── THIRD_PARTY_NOTICES.md      # Licenze dei componenti di terze parti (sito e immagine Docker)
 └── package.json                # Workspace npm: dev (compiler + sito insieme), build, test

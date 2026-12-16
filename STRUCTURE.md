@@ -64,7 +64,7 @@ sonicake-preset-manager/
 │   │   ├── engine/             # Scenario completo su USB, BLE a frame spezzati, BLE a 5 frame per notifica
 │   │   ├── protocol/           # Libreria comandi (CRC8), routing catena, formati binari vs catture, .prst
 │   │   ├── ui/                 # Chrome headless sulla build, rete e hardware simulati
-│   │   └── fixtures/           # Piccole catture reali del protocollo (committate)
+│   │   └── fixtures/           # Piccole catture del protocollo (committate); modelli e IR sintetici (tools/make_synthetic_*.mjs)
 │   ├── vite.config.js          # Dev server (HTTPS basicSsl, esposizione LAN, proxy /api → 8080), version.json
 │   ├── tailwind.config.js, postcss.config.js
 │   └── package.json
@@ -99,7 +99,7 @@ Identica a Sonicake Manager, verificata byte per byte.
 
 1. `.nam` (file locale, oppure scaricato dal browser da TONE3000 con il login dell'utente) → `POST /api/convert-nam` come file.
 2. `namConvertCloDataWithProcess(ctx, inWav, outWav, namPath, cloOut, int* outSize, int* progress, int* total)` riproduce `nam_input_wav.wav` attraverso il modello e ricava un **CLO da 8.840 byte** (~15-20 s, worker asincrono; completato quando `*outSize == 8840`, errore quando progress/total `== -2`).
-3. `convert_clo_to_low()` → **Low Model da 2.696 byte** (identico all'upload catturato di Sonicake Manager `frontend/test/fixtures/transfer2_clone.bin`).
+3. `convert_clo_to_low()` → **Low Model da 2.696 byte** (stesso formato dell'upload di Sonicake Manager; l'intestazione catturata è in `frontend/test/fixtures/transfer2_clone.bin`, con modello sintetico).
 4. Frontend `buildClonePayload()` + `flashCloneToPedal()` → 146 pacchetti SysEx.
 
 Due backend intercambiabili (`server.py` ne sceglie uno, `/api/health` riporta `compiler_backend`):

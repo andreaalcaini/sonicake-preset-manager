@@ -28,3 +28,7 @@ compiler server.
 
 `make_synthetic_low_model.mjs` writes `frontend/test/fixtures/test_low.clo`: a synthetic Low Model in the
 real format (VTSI, sizes, CRC16) with pseudo-random weights, so the tests carry no creator's capture.
+
+`make_synthetic_payloads.mjs` writes `frontend/test/fixtures/transfer2_clone.bin` and `reconstructed_upload.bin`: the
+headers captured from Sonicake Manager uploads with a synthetic Low Model and a synthetic IR, so the tests carry
+no third-party capture or IR.

@@ -1,0 +1,25 @@
+# Changelog
+
+Novità di SonicStudio (sito), la versione più recente in alto. Il sito si aggiorna a ogni push su `master`: una
+versione è un tag `vX.Y.Z` che segna un gruppo di funzioni concluso. Formato ispirato a
+[Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/), versioni [SemVer](https://semver.org/lang/it/).
+
+Per un rilascio: alza `version` in `package.json` e `frontend/package.json`, sposta le voci di "Non ancora
+rilasciato" in una sezione nuova, crea il tag `vX.Y.Z` e fai push del tag.
+
+## Non ancora rilasciato
+
+- Documenti di lavoro: `HANDOFF.md`, `NOTES.md`, `CHANGELOG.md`, etichette di certezza in `docs/PROTOCOL.md`.
+
+## 1.0.0 - 2026-12-16
+
+Prima versione numerata: tutto ciò che il sito fa oggi.
+
+- Collegamento alla pedaliera via USB (Web MIDI) e Bluetooth (Web Bluetooth), da PC e telefono.
+- 50 preset utente: selezione, rinomina, swap, export/import `.prst`, condivisione con link.
+- Editor dei moduli e catena con le 720 combinazioni della pedaliera.
+- Scrittura dei 5 slot Clone AMP (da `.nam` con il compiler) e dei 5 slot User IR, rinomina degli slot.
+- Libreria TONE3000 con l'API del piano gratuito.
+- Finestra Firmware CherryPi (macro, stomp, ACID, display, catalogo) per le pedaliere con il firmware custom.
+- Accordatore, batteria, scaletta, Stage Mode, guida.
+- Distribuzione open source con licenza MIT.

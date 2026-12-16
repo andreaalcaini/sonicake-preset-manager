@@ -26,13 +26,13 @@ function header(hex, name) {
 
 // Clone AMP: 11 25, slot 1, 0x0F flag; body = 2,696-byte Low Model
 const clone = new Uint8Array(2770);
-clone.set(header('1125000000000100000f', 'Synthetic Amp'));
+clone.set(header('1125000000000100000f', 'Synth Amp'));
 clone.set(readFileSync(path.join(fixtures, 'test_low.clo')), 74);
 writeFileSync(path.join(fixtures, 'transfer2_clone.bin'), clone);
 
 // User IR: 11 21, slot 0, 0x10 0x0A; body = 512 int32 LE, Q23
 const ir = new Uint8Array(2122);
-ir.set(header('1121000000000000100a', 'Synthetic IR'));
+ir.set(header('1121000000000000100a', 'Synth IR'));
 const view = new DataView(ir.buffer, 74);
 let seed = 0x2545f491;
 for (let i = 0; i < 512; i++) {

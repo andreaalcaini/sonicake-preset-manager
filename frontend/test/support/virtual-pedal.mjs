@@ -66,7 +66,7 @@ export class VirtualPedal {
       for (let k = 16; k < 502; k++) raw[k] = (i * 7 + k) & 0xFF;
       return { name, raw };
     });
-    this.clone = [{ name: 'Marshall 1959BJA', used: 1 }, { name: 'Audio Assault Sl', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }];
+    this.clone = [{ name: 'Marshall 1959BJA', used: 1 }, { name: 'Brit Crunch', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }];
     this.ir = [{ name: 'Marshall V30 4x12', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }];
     this.current = 0;
     this.activeClone = 0;

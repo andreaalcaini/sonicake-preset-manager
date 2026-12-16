@@ -71,8 +71,6 @@ export class ModuleEditor {
     let displayFxName = effectDef.name;
     if (isCloneMode && currentFxId >= 901 && currentFxId <= 905) {
       let customName = presetEngine.cloneSlotNames[currentFxId - 901] || effectDef.name;
-      if (customName === 'Audio Assa') customName = 'Audio Assault Slow30';
-      if (customName === 'Petersburg') customName = 'Petersburg Thunder';
       displayFxName = customName;
     } else if (effectiveModuleId === 4 && currentFxId >= 416 && currentFxId <= 420) {
       displayFxName = presetEngine.irSlotNames[currentFxId - 416] || effectDef.name;
@@ -256,8 +254,6 @@ export class ModuleEditor {
       for (let i = 0; i < 5; i++) {
         const id = 901 + i;
         let customName = presetEngine.cloneSlotNames[i];
-        if (customName === 'Audio Assa') customName = 'Audio Assault Slow30';
-        if (customName === 'Petersburg') customName = 'Petersburg Thunder';
         if (!customName || customName === 'Empty') customName = `Slot ${i + 1} (Libero)`;
         cloneList.push({
           id,
@@ -309,8 +305,6 @@ export class ModuleEditor {
       for (let i = 0; i < 5; i++) {
         const id = 901 + i;
         let customName = presetEngine.cloneSlotNames[i];
-        if (customName === 'Audio Assa') customName = 'Audio Assault Slow30';
-        if (customName === 'Petersburg') customName = 'Petersburg Thunder';
         if (!customName || customName === 'Empty') customName = `Slot ${i + 1} (Libero)`;
         list.push({
           id,

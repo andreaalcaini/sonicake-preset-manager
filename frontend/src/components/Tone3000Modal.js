@@ -360,8 +360,6 @@ export class Tone3000Modal {
             ${cloneNames.map((rawName, i) => {
               const isCurrentActive = isAmpCloneActive && (activeAmpFx === 901 + i);
               let name = rawName;
-              if (name === 'Audio Assa') name = 'Audio Assault Slow30';
-              if (name === 'Petersburg') name = 'Petersburg Thunder';
               if (!name || name === 'Empty') name = `Slot ${i + 1} (Libero)`;
 
               return `

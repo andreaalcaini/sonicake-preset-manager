@@ -78,17 +78,11 @@ export class PresetEngine {
     this.clipboard = null;
 
     // User IR & Clone Amp Profile Names & Tone3000 Metadata
-    this.irSlotNames = ['BlendOfAll', 'User IR 2', 'User IR 3', 'User IR 4', 'User IR 5'];
-    this.cloneSlotNames = ['Petersburg Thunder', 'Audio Assault Slow30', 'Slot 3 (Libero)', 'Slot 4 (Libero)', 'Slot 5 (Libero)'];
-    this.cloneSlotMetadata = [
-      { type: 'amp', toneTitle: 'Petersburg Thunder', variationName: 'Petersburg' },
-      { type: 'amp', toneTitle: 'Audio Assault Slow30', variationName: 'Audio Assa' },
-      null, null, null
-    ];
-    this.irSlotMetadata = [
-      { type: 'cab', toneTitle: 'BlendOfAll', variationName: 'BlendOfAll' },
-      null, null, null, null
-    ];
+    // Placeholder until the pedal sends the real names
+    this.irSlotNames = ['User IR 1', 'User IR 2', 'User IR 3', 'User IR 4', 'User IR 5'];
+    this.cloneSlotNames = ['Slot 1 (Libero)', 'Slot 2 (Libero)', 'Slot 3 (Libero)', 'Slot 4 (Libero)', 'Slot 5 (Libero)'];
+    this.cloneSlotMetadata = [null, null, null, null, null];
+    this.irSlotMetadata = [null, null, null, null, null];
 
     try {
       const savedCloneMeta = localStorage.getItem('sonicake_clone_metadata');
@@ -480,10 +474,6 @@ export class PresetEngine {
         let name = decodeName(slotHex, 16).trim();
         if (name === 'Empty' || !name) {
           name = type === 'Clone' ? `Slot ${s + 1} (Libero)` : `User IR ${s + 1}`;
-        } else if (name.startsWith('Audio Assa')) {
-          name = 'Audio Assault Slow30';
-        } else if (name.startsWith('Petersburg')) {
-          name = 'Petersburg Thunder';
         }
         decodedNames.push(name);
       }

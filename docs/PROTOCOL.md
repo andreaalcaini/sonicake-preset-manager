@@ -3,6 +3,8 @@
 Come il sito parla con le pedaliere Sonicake (riferimento: QME-20) via **Web MIDI** (USB) e **Web Bluetooth** (BLE-MIDI).
 Tutto quello che segue è stato ricavato dal traffico di Sonicake Manager / SonicLink e viene verificato dai test sulla pedaliera virtuale ([`frontend/test/`](../frontend/test/)) contro le catture reali in [`frontend/test/fixtures/`](../frontend/test/fixtures/).
 
+**Etichette di certezza** (come in `NOTES.md`): **[C]** confermato da una cattura reale, da un test byte per byte o da una prova sulla pedaliera; **[P]** probabile, dedotto dal codice o da una sola cattura e non ancora provato sull'hardware; **[?]** ipotesi o dato in conflitto. Un fatto passa a [C] solo con la prova, citata in una Fase di [NOTES.md](../NOTES.md).
+
 I vincoli da non violare mai (timing, dimensioni, protezione dei preset) sono riassunti in [AGENTS.md](../AGENTS.md#-progetto-regole-hardware-inderogabili).
 
 | Codice | File |
@@ -15,7 +17,7 @@ I vincoli da non violare mai (timing, dimensioni, protezione dei preset) sono ri
 
 ---
 
-## 1. Frame SysEx
+## 1. Frame SysEx [C]
 
 Ogni messaggio (payload) viene spezzato in pezzi da **19 byte** e ogni pezzo viaggia in un frame SysEx in cui ogni byte è diviso in due nibble (`0x4F` → `04 0F`):
 
@@ -36,13 +38,13 @@ F0  crc  total  idx  len  payload…  F7        (ogni campo dopo F0 in nibble)
 
 ## 2. Richieste e risposte
 
-Payload in esadecimale; le richieste sono un solo frame.
+Payload in esadecimale; le richieste sono un solo frame. Richieste, risposte e comandi di questa sezione: [C] dalle catture, salvo dove indicato.
 
 | Richiesta | Risposta |
 |---|---|
 | `12 40` nomi dei preset | 2.002 byte: `12 40` + 100 record da 20 byte (indice a +0, nome 16 caratteri a +4): 50 utente + 50 fabbrica |
 | `12 43` preset attivo | `12 43 <slot0> 00` |
-| `12 41` stato del preset attivo | parametri di tutti i moduli (decodifica in `protocol.js`) |
+| `12 41` stato del preset attivo | parametri di tutti i moduli (decodifica in `protocol.js`). Struttura TLV (`tag u16, len u16`) dedotta da una sola cattura [P] |
 | `12 24` nomi Clone AMP | 87 byte: `12 24`, byte 2-6 = slot vuoto (1) / usato (0), nomi da 16 byte da offset 7 |
 | `12 20` nomi User IR | stesso formato, `12 20` |
 | `12 4F <slot0> 00 00 00` export di un preset | vedi §5 |
@@ -59,26 +61,28 @@ I comandi `11 …` (scrittura) ricevono come conferma `14 08 00`.
 
 ## 3. Scrittura di una cattura (flash)
 
+Formato del payload, 8 ms tra i frame e 1,2 s finali: [C] dalle catture. Attesa dell'ACK per frame: [P].
+
 | | Clone AMP | User IR |
 |---|---|---|
 | Payload | **2.770 byte** | **2.122 byte** |
 | Byte 0-1 | `11 25` | `11 21` |
 | Byte 6 | slot 0-4 (banchi 901-905) | slot 0-4 (banchi 416-420) |
 | Byte 10-41 | nome ASCII, padding a zero | nome ASCII, padding a zero |
-| Byte 74… | **Low Model da 2.696 byte** (§4) | 512 campioni float32, 48 kHz, normalizzati |
+| Byte 74… | **Low Model da 2.696 byte** (§4) | 512 campioni, 48 kHz, normalizzati. Il sito scrive float32; l'upload catturato contiene `i32` Q23 [?] (vedi `HANDOFF.md`) |
 | Frame | 146 | 112 |
 
 Invio (`streamFlashPackets()`):
 
 1. solo Clone AMP: richiesta dei nomi Clone (`12 24`) come Sonicake Manager, poi 60 ms;
-2. un frame alla volta, almeno **8 ms** tra due frame (il codice ne usa 9: margine per il jitter di timer e USB/BLE), aspettando l'ACK `14 08 00` di ogni frame (massimo 1 s);
+2. un frame alla volta, almeno **8 ms** tra due frame (il codice ne usa 9: margine per il jitter di timer e USB/BLE), aspettando l'ACK `14 08 00` di ogni frame (massimo 1 s) [P: introdotto il 2026-10-18, da provare via USB e BLE];
    - nessun ACK già al primo frame: ritmo fisso di 9 ms;
    - ACK mancante a metà: scrittura interrotta con errore;
 3. dopo l'ultimo frame **1,2 s** di attesa (scrittura del settore flash), poi rilettura dei nomi finché la pedaliera riporta il nuovo nome.
 
 Gli slot Clone/IR stanno in banchi separati: scriverli non tocca mai i preset U01-U50.
 
-## 4. Low Model Clone AMP (2.696 byte)
+## 4. Low Model Clone AMP (2.696 byte) [C]
 
 La flash accetta **solo** questo formato: un `.namb` grezzo (7.980 o 55.636 byte) blocca la pedaliera.
 
@@ -93,7 +97,7 @@ La flash accetta **solo** questo formato: un `.namb` grezzo (7.980 o 55.636 byte
 - **Pipeline `.nam` → Low Model**: `backend/server.py` fa girare il modello NAM sul WAV di eccitazione e ottiene un CLO da 8.840 byte; `convert_clo_to_low()` lo riduce a 2.696 byte. Il risultato è identico all'upload catturato di Sonicake Manager.
 - **Nel browser**: `convertCLOToLowModel()` in `protocol.js`.
 
-## 5. Export / import dei preset (swap)
+## 5. Export / import dei preset (swap) [C]
 
 Riprodotto byte per byte dal traffico USB di Sonicake Manager (27 frame su 27).
 
@@ -102,7 +106,7 @@ Riprodotto byte per byte dal traffico USB di Sonicake Manager (27 frame su 27).
 - **Swap**: export A + export B, import B→A, import A→B. I byte si copiano intatti, mai ricostruiti dai parametri.
 - **File `.prst`**: header da 25 byte + gli stessi 502 byte di preset.
 
-## 6. Rinomina degli slot Clone AMP / IR
+## 6. Rinomina degli slot Clone AMP / IR [C]
 
 Catturata da Sonicake Manager "Rename Clone" / "Rename IR" il 2026-10-19 ([`slot_rename_capture.json`](../frontend/test/fixtures/slot_rename_capture.json)).
 
@@ -116,12 +120,14 @@ IR:     11 22 <slot> 00 10 0A  + nome (16 byte, padding a zero)    = 22 byte
 - Il nome ha al massimo **10 caratteri**, come nelle app ufficiali.
 - Funzione: `buildSlotRenamePayload()`.
 
-## 7. Routing della catena
+## 7. Routing della catena [C]
 
 `DRV-AMP-IR-EQ` è un blocco fisso. Si muovono solo NR, FX1, FX2, DLY e RVB, che scavalcano il blocco come unità: 6 unità danno le 720 combinazioni di `chainOrderCommands`.
 `moveChainModule()` calcola il nuovo ordine; `setChainOrder()` rifiuta qualsiasi routing che non sia nella libreria.
 
-## 8. Firmware custom CherryPi (EML CFW)
+## 8. Firmware custom CherryPi (EML CFW) [P]
+
+Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.
 
 Firmware della comunità (Emerald Moon Labs) per la famiglia Smart Box, si installa con Sonicake Manager. Stesso trasporto (frame da 19 byte, CRC8 `0x07`); comandi in più, ricavati dall'editor web ufficiale del firmware. Implementazione: `frontend/src/core/cherrypi.js`, test `frontend/test/engine/cherrypi.test.mjs` (pedaliera virtuale con `cfw: true`).
 
@@ -134,6 +140,6 @@ Firmware della comunità (Emerald Moon Labs) per la famiglia Smart Box, si insta
 | `12 3F 00` | — | Catalogo (CFW 0.37): versione ASCII, hash u32, numero di modelli per ciascuno dei 10 blocchi. |
 | `12 3F 01 blk first n` | — | Modelli del blocco: id u32, nome, parametri (nome, min, max, step, default f32, indice DSP). |
 
-- Risposta a ogni scrittura: `14 08 00` accettata, `14 08 01` rifiutata (valori fuori dai limiti). Il sito valida prima di inviare, attende l'ACK di ogni frame (max 1 s, ≥ 9 ms tra i frame) e, se manca o è `01`, rilegge lo stato dalla pedaliera. Nessuna ritrasmissione.
+- Risposta a ogni scrittura: `14 08 00` accettata, `14 08 01` rifiutata (valori fuori dai limiti). Il sito valida prima di inviare, attende l'ACK di ogni frame (max 1 s, ≥ 9 ms tra i frame) e, se manca o è `01`, rilegge lo stato dalla pedaliera. Nessuna ritrasmissione. ACK per frame [P]: l'editor ufficiale invia tutti i frame e attende un solo ACK finale, quindi se sull'hardware il secondo frame non viene confermato il punto da guardare è questo.
 - Modello e parametri usano i comandi originali `11 47 blk blk id` e `11 48 blk dsp f32` con gli id del catalogo; lo stato dal vivo è il dump TLV `12 41`.
 - Le modifiche valgono dal vivo: la pedaliera le conserva con SAVE (il display lo tiene da sola). Nessuna scrittura tocca gli slot U01-U50 né la flash dei Clone/IR.

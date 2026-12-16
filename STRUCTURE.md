@@ -88,6 +88,8 @@ sonicake-preset-manager/
 ├── .gitattributes              # Fine riga LF, binari marcati
 ├── docker-compose.yml          # Servizio di produzione sulla rete cloudflared-mesh
 ├── .env.example                # Template variabili d'ambiente di docker compose
+├── LICENSE                     # MIT
+├── THIRD_PARTY_NOTICES.md      # Licenze dei componenti di terze parti (sito e immagine Docker)
 └── package.json                # Workspace npm: dev (compiler + sito insieme), build, test
 ```
 

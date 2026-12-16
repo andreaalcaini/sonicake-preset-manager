@@ -41,6 +41,8 @@ const FILTERABLE_TABS = new Set(['favorited', 'downloaded', 'created']);
 export class Tone3000Modal {
   constructor(overlayElement) {
     this.overlay = overlayElement;
+    // TONE3000 client (user's own login), also used by the desktop app's chat tools
+    this.api = tone3000;
     this.activeTab = 'memory'; // 'memory' or 'browse'
     this.libraryTab = 'trending';
     this.searchQuery = ''; // title filter of the favorited / downloaded / created lists

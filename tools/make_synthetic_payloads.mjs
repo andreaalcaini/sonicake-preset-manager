@@ -5,7 +5,8 @@
  * The 74-byte headers are the ones captured from Sonicake Manager uploads (QME-20, USB): only the
  * name (bytes 10-41) is changed. The payloads are synthetic, so the tests carry no creator's capture
  * or IR: the Clone body is test_low.clo (see make_synthetic_low_model.mjs), the IR is a decaying
- * deterministic noise burst (512 float32 samples, peak 1.0).
+ * deterministic noise burst: 512 samples as 32-bit integers in Q23 fixed point (1.0 = 2^23), the
+ * format found in the captured Sonicake Manager IR upload.
  *
  * Usage: node tools/make_synthetic_payloads.mjs
  */
@@ -29,7 +30,7 @@ clone.set(header('1125000000000100000f', 'Synthetic Amp'));
 clone.set(readFileSync(path.join(fixtures, 'test_low.clo')), 74);
 writeFileSync(path.join(fixtures, 'transfer2_clone.bin'), clone);
 
-// User IR: 11 21, slot 0, 0x10 0x0A; body = 512 float32 LE
+// User IR: 11 21, slot 0, 0x10 0x0A; body = 512 int32 LE, Q23
 const ir = new Uint8Array(2122);
 ir.set(header('1121000000000000100a', 'Synthetic IR'));
 const view = new DataView(ir.buffer, 74);
@@ -37,7 +38,8 @@ let seed = 0x2545f491;
 for (let i = 0; i < 512; i++) {
   seed = (seed * 1664525 + 1013904223) >>> 0;
   const noise = seed / 0x80000000 - 1;
-  view.setFloat32(i * 4, i === 0 ? 1 : noise * Math.exp(-i / 48) * 0.8, true);
+  const v = i === 0 ? 0.95 : noise * Math.exp(-i / 48) * 0.8;
+  view.setInt32(i * 4, Math.round(v * 8388608), true);
 }
 writeFileSync(path.join(fixtures, 'reconstructed_upload.bin'), ir);
 console.log('written transfer2_clone.bin, reconstructed_upload.bin');

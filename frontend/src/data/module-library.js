@@ -2,14 +2,14 @@ export const MODULE_LIBRARY_DATA = {
               "effectLibrary": {
     "1": {
       "name": "Gate",
-      "descriptionEn": "Based on famous ISP®Decimator™* noise gate pedal.\n\nTHRE: Controls the gate trigger level",
+      "descriptionEn": "Noise gate: taglia il fruscio quando non suoni. THRE regola la soglia di intervento.",
       "alg": [
         { "name": "THRE", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "101": {
       "name": "COMP 1",
-      "descriptionEn": "Based on the legendary Ross™ Compressor*.",
+      "descriptionEn": "Compressore semplice, sustain lungo e dinamica uniforme (sullo stile dei compressori Ross).",
       "alg": [
         { "name": "Sustain", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -17,7 +17,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "102": {
       "name": "COMP 2",
-      "descriptionEn": "Based on the Keeley ® C4 4-knob compressor*.",
+      "descriptionEn": "Compressore a quattro controlli con attacco e clipping regolabili (sullo stile del Keeley C4).",
       "alg": [
         { "name": "Sustain", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Attack", "algId": 1, "defaultValue": 60, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -27,7 +27,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "103": {
       "name": "Touch Wah",
-      "descriptionEn": "A wide range envelope filter (a.k.a. touch wah).",
+      "descriptionEn": "Filtro a inviluppo (touch wah): il wah segue la forza della pennata.",
       "alg": [
         { "name": "Sense", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Range", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -38,7 +38,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "104": {
       "name": "Auto Wah",
-      "descriptionEn": "A variable auto wah effect for both guitars and basses.",
+      "descriptionEn": "Auto wah con velocità e profondità regolabili, per chitarra e basso.",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 },
@@ -50,7 +50,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "105": {
       "name": "Boost",
-      "descriptionEn": "Based on famous Xotic® EP Booster* pedal.",
+      "descriptionEn": "Booster pulito con opzione +3 dB e brillantezza (sullo stile dell'Xotic EP Booster).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "+3dB", "algId": 1, "defaultValue": 1, "widgetType": 1 },
@@ -59,7 +59,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "106": {
       "name": "A-Chorus",
-      "descriptionEn": "Based on the legendary Arion® SCH-1 Stereo Chorus* pedal.",
+      "descriptionEn": "Chorus stereo morbido (sullo stile dell'Arion SCH-1).",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 },
@@ -68,7 +68,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "107": {
       "name": "B-Chorus",
-      "descriptionEn": "This vintage-voiced chorus model is based on a famous ensemble chorus unit tuned for bass players.",
+      "descriptionEn": "Chorus d'epoca pensato per il basso.",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 },
@@ -77,7 +77,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "108": {
       "name": "Flanger",
-      "descriptionEn": "Classic flanger effect, producing rich and natural flanger tone.",
+      "descriptionEn": "Flanger classico, dal movimento leggero al jet marcato.",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 },
@@ -87,14 +87,14 @@ export const MODULE_LIBRARY_DATA = {
     },
     "109": {
       "name": "Phaser",
-      "descriptionEn": "Based on legendary MXR® M101 Phase 90*.",
+      "descriptionEn": "Phaser a un controllo, il classico swirl anni '70 (sullo stile dell'MXR Phase 90).",
       "alg": [
         { "name": "Rate", "algId": 0, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 }
       ]
     },
     "110": {
       "name": "Vibe",
-      "descriptionEn": "Based on the legendary Voodoo Lab® Micro Vibe*.",
+      "descriptionEn": "Uni-vibe: pulsazione tipo altoparlante rotante (sullo stile del Voodoo Lab Micro Vibe).",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 }
@@ -102,7 +102,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "111": {
       "name": "Vibrato",
-      "descriptionEn": "Based on a BBD-based blue vibrato pedal.",
+      "descriptionEn": "Vibrato a BBD: modula l'intonazione, non il volume.",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 }
@@ -110,7 +110,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "112": {
       "name": "Tremolo",
-      "descriptionEn": "Based on legendary Demeter® TRM-1 Tremulator*.",
+      "descriptionEn": "Tremolo d'epoca a modulazione di volume (sullo stile del Demeter Tremulator).",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 }
@@ -118,7 +118,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "113": {
       "name": "Sine Trem",
-      "descriptionEn": "Sine tremolo waveforms and super wide tonal range.",
+      "descriptionEn": "Tremolo a onda sinusoidale, morbido e regolare.",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 },
@@ -127,7 +127,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "114": {
       "name": "Bias Trem",
-      "descriptionEn": "Bias tremolo waveforms and super wide tonal range.",
+      "descriptionEn": "Tremolo a polarizzazione (bias): pulsazione asimmetrica come negli ampli valvolari.",
       "alg": [
         { "name": "Depth", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Rate", "algId": 1, "defaultValue": 0.5, "min": 0.1, "max": 10.0, "step": 0.1, "unit": "Hz", "widgetType": 0 },
@@ -137,7 +137,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "115": {
       "name": "AC G",
-      "descriptionEn": "Acoustic guitar simulator designed for guitars.",
+      "descriptionEn": "Simulatore di chitarra acustica per chitarra elettrica.",
       "alg": [
         { "name": "Body", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Top", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -147,7 +147,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "116": {
       "name": "Octave",
-      "descriptionEn": "Provides polyphonic octave effect.",
+      "descriptionEn": "Octaver polifonico: aggiunge un'ottava sotto e una sopra.",
       "alg": [
         { "name": "Low", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "High", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -156,7 +156,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "117": {
       "name": "Pitch",
-      "descriptionEn": "Polyphonic pitch shifter/harmonizer.",
+      "descriptionEn": "Pitch shifter / armonizzatore polifonico a due voci.",
       "alg": [
         { "name": "High", "algId": 0, "defaultValue": 12, "min": 0, "max": 24, "step": 1, "widgetType": 0 },
         { "name": "Low Pitch", "algId": 1, "defaultValue": -12, "min": -24, "max": 0, "step": 1, "widgetType": 0 },
@@ -167,7 +167,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "118": {
       "name": "Detune",
-      "descriptionEn": "A detuning effect that creates a chorus-like tone.",
+      "descriptionEn": "Detune: due voci leggermente scordate per un effetto simile al chorus.",
       "alg": [
         { "name": "Detune", "algId": 0, "defaultValue": -25, "min": -50, "max": 50, "unit": "cents", "step": 1, "widgetType": 0 },
         { "name": "Wet", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -176,7 +176,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "201": {
       "name": "Scream",
-      "descriptionEn": "Based on legenary Ibanez® TS-808 Tube Screamer®* overdrive pedal.",
+      "descriptionEn": "Overdrive a medi pronunciati (sullo stile dell'Ibanez TS-808 Tube Screamer).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 40, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Tone", "algId": 1, "defaultValue": 70, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -185,7 +185,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "202": {
       "name": "Butter OD",
-      "descriptionEn": "Based on the legendary 2-knob yellow overdrive pedal.",
+      "descriptionEn": "Overdrive a due controlli, caldo e trasparente.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 40, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -193,7 +193,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "203": {
       "name": "JP Dist",
-      "descriptionEn": "Based on a classic orange three-knob distortion pedal.",
+      "descriptionEn": "Distorsione classica a tre controlli, dal crunch al lead.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Tone", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -202,7 +202,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "204": {
       "name": "Shark",
-      "descriptionEn": "Based on MI Audio® Crunch Box®* distortion pedal.",
+      "descriptionEn": "Distorsione ad alto guadagno e compatta (sullo stile del MI Audio Crunch Box).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Tone", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -211,7 +211,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "205": {
       "name": "Dark Mouse",
-      "descriptionEn": "Based on legendary ProCo™ The Rat* distortion.",
+      "descriptionEn": "Distorsione con filtro, dal ruvido al fuzz (sullo stile del ProCo RAT).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Filter", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -220,7 +220,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "206": {
       "name": "Grey Fuzz",
-      "descriptionEn": "Based on the legendary Sola Sound® Tone Bender Mk II®* fuzz pedal.",
+      "descriptionEn": "Fuzz al germanio d'epoca (sullo stile del Tone Bender Mk II).",
       "alg": [
         { "name": "Fuzz", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -228,7 +228,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "207": {
       "name": "Red Fuzz",
-      "descriptionEn": "Based on legendary Dallas-Arbiter® Fuzz Face®* fuzz pedal.",
+      "descriptionEn": "Fuzz tondo e dinamico, risponde al volume della chitarra (sullo stile del Fuzz Face).",
       "alg": [
         { "name": "Fuzz", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -236,7 +236,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "208": {
       "name": "Bass Drive",
-      "descriptionEn": "An overload effect device specially designed for bass.",
+      "descriptionEn": "Overdrive per basso con miscela del segnale pulito ed equalizzazione.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Blend", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -247,7 +247,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "301": {
       "name": "TWD Deluxe",
-      "descriptionEn": "Based on Fender® Tweed Deluxe*.",
+      "descriptionEn": "Combo tweed anni '50 a basso wattaggio (sullo stile del Fender Tweed Deluxe).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Tone", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -256,7 +256,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "302": {
       "name": "B-Man N",
-      "descriptionEn": "Based on Fender® '59 Bassman®* (Normal channel).",
+      "descriptionEn": "Tweed 4x10 anni '50, canale Normal (sullo stile del Fender Bassman '59).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -268,7 +268,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "303": {
       "name": "Dark Twin",
-      "descriptionEn": "Based on Fender® '65 Twin Reverb®*.",
+      "descriptionEn": "Combo pulito americano anni '60 (sullo stile del Fender Twin Reverb '65).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 35, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -280,7 +280,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "304": {
       "name": "Voks 30N",
-      "descriptionEn": "Based on VOX® AC30HW* (Normal channel).",
+      "descriptionEn": "Combo britannico in classe A, canale Normal (sullo stile del Vox AC30).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Tone Cut", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -290,7 +290,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "305": {
       "name": "Jazz 120",
-      "descriptionEn": "Based on the legendary 'Jazz Chorus' solid state combo.",
+      "descriptionEn": "Combo a transistor con pulito cristallino (sullo stile del Roland Jazz Chorus).",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Bass", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -301,7 +301,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "306": {
       "name": "Brit 45",
-      "descriptionEn": "Based on Marshall® JTM45* (Normal channel).",
+      "descriptionEn": "Testata britannica anni '60, canale Normal (sullo stile del Marshall JTM45).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 25, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 65, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -313,7 +313,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "307": {
       "name": "Brit 50JP",
-      "descriptionEn": "Based on Marshall® JTM50* with 'Jump' connection.",
+      "descriptionEn": "Testata britannica con canali collegati in parallelo (sullo stile del Marshall JTM50).",
       "alg": [
         { "name": "Gain 1", "algId": 0, "defaultValue": 40, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -326,7 +326,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "308": {
       "name": "Brit 800",
-      "descriptionEn": "Based on the legendary Marshall® JCM800*.",
+      "descriptionEn": "Testata rock britannica anni '80 (sullo stile del Marshall JCM800).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -338,7 +338,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "309": {
       "name": "B-Man B",
-      "descriptionEn": "Based on Fender® '59 Bassman®* (Bright channel).",
+      "descriptionEn": "Tweed 4x10 anni '50, canale Bright (sullo stile del Fender Bassman '59).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 35, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -350,7 +350,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "310": {
       "name": "Voks 30TB",
-      "descriptionEn": "Based on VOX® AC30HW* (TB channel).",
+      "descriptionEn": "Combo britannico in classe A, canale Top Boost (sullo stile del Vox AC30).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Tone Cut", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -362,7 +362,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "311": {
       "name": "Sol 100 OD",
-      "descriptionEn": "Based on Soldano® SLO100* (crunch channel).",
+      "descriptionEn": "Testata high gain americana, canale crunch (sullo stile del Soldano SLO100).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -374,7 +374,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "312": {
       "name": "Dizzy VH",
-      "descriptionEn": "Based on the 3rd channel of the famous Diezel® VH4*.",
+      "descriptionEn": "Testata tedesca high gain, terzo canale (sullo stile del Diezel VH4).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -386,7 +386,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "313": {
       "name": "Eng 120",
-      "descriptionEn": "Based on famous ENGL® Savage 120 E610*.",
+      "descriptionEn": "Testata tedesca moderna ad alto guadagno (sullo stile dell'ENGL Savage 120).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -398,7 +398,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "314": {
       "name": "Halen 51",
-      "descriptionEn": "Based on Peavey® 5150®* (LEAD channel).",
+      "descriptionEn": "Testata metal americana, canale lead (sullo stile del Peavey 5150).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -410,7 +410,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "315": {
       "name": "Sol 100 LD",
-      "descriptionEn": "Based on Soldano® SLO100* (Overdrive channel).",
+      "descriptionEn": "Testata high gain americana, canale overdrive (sullo stile del Soldano SLO100).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -422,7 +422,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "316": {
       "name": "Calif DualV",
-      "descriptionEn": "Based on Mesa/Boogie® Dual Rectifier®* (Vintage mode).",
+      "descriptionEn": "Testata a raddrizzatore, modalità Vintage (sullo stile del Mesa/Boogie Dual Rectifier).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -434,7 +434,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "317": {
       "name": "Calif DualM",
-      "descriptionEn": "Based on Mesa/Boogie® Dual Rectifier®* (Modern mode).",
+      "descriptionEn": "Testata a raddrizzatore, modalità Modern (sullo stile del Mesa/Boogie Dual Rectifier).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -446,7 +446,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "318": {
       "name": "Eng Power",
-      "descriptionEn": "Based on the lead channel of the famous ENGL® Powerball II E645/2* amp head.",
+      "descriptionEn": "Testata tedesca molto aggressiva, canale lead (sullo stile dell'ENGL Powerball II).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -458,7 +458,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "319": {
       "name": "Flyman B1+",
-      "descriptionEn": "Based on the famous 'Brown Eye' UK-style boutique amp head (HBE channel).",
+      "descriptionEn": "Testata boutique di gusto britannico, canale HBE (sullo stile del Friedman BE-100).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -470,7 +470,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "320": {
       "name": "Bog XT",
-      "descriptionEn": "The Bogner® XTC* red channel is known for its fiery high gain distortion.",
+      "descriptionEn": "Testata high gain dal suono infuocato, canale rosso (sullo stile del Bogner Ecstasy).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Pres", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -482,7 +482,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "321": {
       "name": "A BassVT",
-      "descriptionEn": "Based on Ampeg® SVT* bass amp.",
+      "descriptionEn": "Testata per basso valvolare classica (sullo stile dell'Ampeg SVT).",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Bass", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -494,7 +494,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "322": {
       "name": "Voks Bass",
-      "descriptionEn": "Based on vintage VOX®* AC-100* bass amp.",
+      "descriptionEn": "Ampli per basso britannico d'epoca (sullo stile del Vox AC-100).",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Bass", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -503,147 +503,147 @@ export const MODULE_LIBRARY_DATA = {
     },
     "401": {
       "name": "TWD 1x8",
-      "descriptionEn": "Vintage Fender® Champ* 1x8\" cabinet.",
+      "descriptionEn": "Cassa 1x8 d'epoca, piccola e mediosa.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "402": {
       "name": "TWD-P 1x10",
-      "descriptionEn": "Vintage Fender® Princeton* 1x10\" cabinet.",
+      "descriptionEn": "Cassa 1x10 d'epoca, compatta e brillante.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "403": {
       "name": "Viblux 1x12",
-      "descriptionEn": "Vintage Fender® Vibrolux* 1x12\" cabinet.",
+      "descriptionEn": "Cassa 1x12 americana d'epoca.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "404": {
       "name": "Voks 1x12",
-      "descriptionEn": "Vintage VOX® AC15* 1x12\" cabinet.",
+      "descriptionEn": "Cassa 1x12 britannica d'epoca.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "405": {
       "name": "TWD 2x12",
-      "descriptionEn": "A custom Fender® Tweed* 2x10\" cabinet.",
+      "descriptionEn": "Cassa tweed 2x10.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "406": {
       "name": "Double 2x12",
-      "descriptionEn": "Vintage Fender® '65 Twin Reverb* 2x12\" cabinet.",
+      "descriptionEn": "Cassa 2x12 americana d'epoca, aperta e brillante.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "407": {
       "name": "Star 2x12",
-      "descriptionEn": "Mesa/Boogie® Lonestar* 1x12\" cabinet.",
+      "descriptionEn": "Cassa 2x12 boutique americana.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "408": {
       "name": "Jazz 2x12",
-      "descriptionEn": "Legendary 'Jazz Chorus' 2x12\" cabinet.",
+      "descriptionEn": "Cassa 2x12 del classico combo a transistor stereo.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "409": {
       "name": "BritGN 2x12",
-      "descriptionEn": "Marshall® 2550* 2x12\" cabinet.",
+      "descriptionEn": "Cassa britannica 2x12.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "410": {
       "name": "BritGN 4x12",
-      "descriptionEn": "Vintage Marshall® 4x12\" cabinet with Celestion® Greenback®* speakers.",
+      "descriptionEn": "Cassa britannica 4x12 d'epoca con coni di tipo Greenback.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "411": {
       "name": "Bog 4x12",
-      "descriptionEn": "Bogner®* 4x12\" cabinet.",
+      "descriptionEn": "Cassa 4x12 per high gain, compatta e piena.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "412": {
       "name": "Dizzy 4x12",
-      "descriptionEn": "Diezel®* 4x12\" cabinet.",
+      "descriptionEn": "Cassa 4x12 tedesca, bassi profondi.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "413": {
       "name": "Halen 4x12",
-      "descriptionEn": "Peavey® 6505* 4x12\" cabinet.",
+      "descriptionEn": "Cassa 4x12 da metal americano.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "414": {
       "name": "Sol 4x12",
-      "descriptionEn": "Soldano®* 4x12\" caninet.",
+      "descriptionEn": "Cassa 4x12 americana high gain.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "415": {
       "name": "Dual 4x12",
-      "descriptionEn": "Mesa/Boogie® Rectifier®* 4x12\" cabinet.",
+      "descriptionEn": "Cassa 4x12 a raddrizzatore, bassi stretti e potenti.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "416": {
       "name": "User IR 1",
-      "descriptionEn": "User-loaded Impulse Response.",
+      "descriptionEn": "Risposta all'impulso (IR) caricata dall'utente.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "417": {
       "name": "User IR 2",
-      "descriptionEn": "User-loaded Impulse Response.",
+      "descriptionEn": "Risposta all'impulso (IR) caricata dall'utente.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "418": {
       "name": "User IR 3",
-      "descriptionEn": "User-loaded Impulse Response.",
+      "descriptionEn": "Risposta all'impulso (IR) caricata dall'utente.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "419": {
       "name": "User IR 4",
-      "descriptionEn": "User-loaded Impulse Response.",
+      "descriptionEn": "Risposta all'impulso (IR) caricata dall'utente.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "420": {
       "name": "User IR 5",
-      "descriptionEn": "User-loaded Impulse Response.",
+      "descriptionEn": "Risposta all'impulso (IR) caricata dall'utente.",
       "alg": [
         { "name": "Vol", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
       ]
     },
     "501": {
       "name": "GT EQ 1",
-      "descriptionEn": "5-Band Equalizer designed for guitars.",
+      "descriptionEn": "Equalizzatore a 5 bande per chitarra.",
       "alg": [
         { "name": "125Hz", "algId": 0, "defaultValue": 0, "min": -50, "max": 50, "step": 1, "widgetType": 3 },
         { "name": "400Hz", "algId": 1, "defaultValue": 0, "min": -50, "max": 50, "step": 1, "widgetType": 3 },
@@ -655,7 +655,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "502": {
       "name": "GT EQ 2",
-      "descriptionEn": "5-Band Equalizer designed for guitars.",
+      "descriptionEn": "Equalizzatore a 5 bande per chitarra, frequenze alternative.",
       "alg": [
         { "name": "100Hz", "algId": 0, "defaultValue": 0, "min": -50, "max": 50, "step": 1, "widgetType": 3 },
         { "name": "500Hz", "algId": 1, "defaultValue": 0, "min": -50, "max": 50, "step": 1, "widgetType": 3 },
@@ -667,7 +667,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "503": {
       "name": "Bass EQ",
-      "descriptionEn": "5-Band Equalizer designed for basses.",
+      "descriptionEn": "Equalizzatore a 5 bande per basso.",
       "alg": [
         { "name": "50Hz", "algId": 0, "defaultValue": 0, "min": -50, "max": 50, "step": 1, "widgetType": 3 },
         { "name": "120Hz", "algId": 1, "defaultValue": 0, "min": -50, "max": 50, "step": 1, "widgetType": 3 },
@@ -679,7 +679,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "701": {
       "name": "Pure",
-      "descriptionEn": "Produce pure, precise delay sound.",
+      "descriptionEn": "Delay digitale pulito e preciso.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 1000, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -688,7 +688,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "702": {
       "name": "Slap",
-      "descriptionEn": "Simulates the classic slapback echo effect.",
+      "descriptionEn": "Slapback: una ripetizione corta in stile rockabilly.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 150, "min": 20, "max": 300, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -697,7 +697,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "703": {
       "name": "Warm",
-      "descriptionEn": "Producing warm delay sound with analog feel.",
+      "descriptionEn": "Delay caldo con ripetizioni morbide.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 1000, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -706,7 +706,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "704": {
       "name": "Mag",
-      "descriptionEn": "Simulates solid-state tape echo sound.",
+      "descriptionEn": "Eco a nastro a stato solido.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 1000, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -715,7 +715,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "705": {
       "name": "Tube",
-      "descriptionEn": "Simulates tube-driven tape echo sound.",
+      "descriptionEn": "Eco a nastro valvolare, ripetizioni sature.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 1000, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -724,7 +724,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "706": {
       "name": "Reverse",
-      "descriptionEn": "Producing a special delay effect with reversed feedback.",
+      "descriptionEn": "Delay al contrario: le ripetizioni suonano rovesciate.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 500, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -733,7 +733,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "707": {
       "name": "Analog",
-      "descriptionEn": "Reproduces the sound of a vintage 1980's rack-mount delay machine.",
+      "descriptionEn": "Delay da rack digitale anni '80.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 1000, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -742,7 +742,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "708": {
       "name": "Sweep",
-      "descriptionEn": "Producing a delay effect with sweeping filter modulated repeats.",
+      "descriptionEn": "Delay con filtro che si muove sulle ripetizioni.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 1000, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -753,7 +753,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "709": {
       "name": "Ping Pong",
-      "descriptionEn": "A stereo delay that bounces back and forth between left and right channels.",
+      "descriptionEn": "Delay stereo che rimbalza tra sinistra e destra.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 20, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Time", "algId": 1, "defaultValue": 500, "min": 20, "max": 500, "unit": "ms", "step": 1, "widgetType": 0 },
@@ -762,7 +762,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "801": {
       "name": "Air",
-      "descriptionEn": "An airy reverb effect with natural decays.",
+      "descriptionEn": "Riverbero arioso con code naturali.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -771,7 +771,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "802": {
       "name": "Room",
-      "descriptionEn": "Simulates the spaciousness of a room.",
+      "descriptionEn": "Riverbero di una stanza.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -779,7 +779,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "803": {
       "name": "Hall",
-      "descriptionEn": "Simulates the spaciousness of a performance hall.",
+      "descriptionEn": "Riverbero di una sala da concerto.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -787,7 +787,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "804": {
       "name": "Church",
-      "descriptionEn": "Simulates the spaciousness of a church.",
+      "descriptionEn": "Riverbero di una chiesa, code lunghe.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -795,7 +795,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "805": {
       "name": "Plate 1",
-      "descriptionEn": "Simulates the sound character produced by a large plate reverberator.",
+      "descriptionEn": "Riverbero a piastra grande.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -803,7 +803,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "806": {
       "name": "Plate 2",
-      "descriptionEn": "Simulates the sound character produced by a vintage plate reverberator.",
+      "descriptionEn": "Riverbero a piastra d'epoca.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -812,7 +812,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "807": {
       "name": "Spring",
-      "descriptionEn": "Simulates the sound character produced by a vintage spring reverberator.",
+      "descriptionEn": "Riverbero a molla d'epoca.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -820,7 +820,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "808": {
       "name": "Light",
-      "descriptionEn": "Special-tuned reverb effect with lush, bright decays.",
+      "descriptionEn": "Riverbero brillante e rigoglioso.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -828,7 +828,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "809": {
       "name": "Ocean",
-      "descriptionEn": "Special-tuned reverb effect with huge, deep decays.",
+      "descriptionEn": "Riverbero enorme e profondo.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 }
@@ -836,7 +836,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "810": {
       "name": "Dream",
-      "descriptionEn": "Produces a modulated reverb effect that is lush and sweet.",
+      "descriptionEn": "Riverbero modulato, dolce e ampio.",
       "alg": [
         { "name": "Mix", "algId": 0, "defaultValue": 30, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Decay", "algId": 2, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -846,7 +846,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "901": {
       "name": "User Profile 1",
-      "descriptionEn": "User-loaded amp profile with a 3-band EQ.",
+      "descriptionEn": "Profilo ampli Clone caricato dall'utente, con EQ a 3 bande.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -857,7 +857,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "902": {
       "name": "User Profile 2",
-      "descriptionEn": "User-loaded amp profile with a 3-band EQ.",
+      "descriptionEn": "Profilo ampli Clone caricato dall'utente, con EQ a 3 bande.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -868,7 +868,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "903": {
       "name": "User Profile 3",
-      "descriptionEn": "User-loaded amp profile with a 3-band EQ.",
+      "descriptionEn": "Profilo ampli Clone caricato dall'utente, con EQ a 3 bande.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -879,7 +879,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "904": {
       "name": "User Profile 4",
-      "descriptionEn": "User-loaded amp profile with a 3-band EQ.",
+      "descriptionEn": "Profilo ampli Clone caricato dall'utente, con EQ a 3 bande.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
@@ -890,7 +890,7 @@ export const MODULE_LIBRARY_DATA = {
     },
     "905": {
       "name": "User Profile 5",
-      "descriptionEn": "User-loaded amp profile with a 3-band EQ.",
+      "descriptionEn": "Profilo ampli Clone caricato dall'utente, con EQ a 3 bande.",
       "alg": [
         { "name": "Gain", "algId": 0, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },
         { "name": "Vol", "algId": 1, "defaultValue": 50, "min": 0, "max": 100, "step": 1, "widgetType": 0 },

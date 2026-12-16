@@ -37,7 +37,7 @@ Riassunto di tutto il lavoro precedente a questo diario.
   - 2026-12-16: pulizia per la distribuzione open source (MIT): via dati personali, file e testi di Sonicake,
     catture di terzi sostituite da fixture sintetici; cronologia git riscritta.
 - **Verificato:** `npm run test:all` (motore, protocollo, compiler, interfaccia) contro la pedaliera virtuale
-  e le catture in `frontend/test/fixtures/` **[C]**. Uso quotidiano di Andrea su USB e BLE, da PC e telefono **[C]**.
+  e le catture in `frontend/test/fixtures/` **[C]**. Funzioni di base (preset, catena, parametri) usate da Andrea sulla pedaliera via USB e BLE **[C]**.
 - **Da provare sulla pedaliera:**
   - attesa dell'ACK durante il flash, via USB e via BLE **[P]**;
   - finestra Firmware CherryPi, una modifica per sezione **[P]**.

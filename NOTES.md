@@ -58,3 +58,21 @@ Fase 0 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   tooltip "CherryPi (base V1.0.6)"; nel log "Firmware della pedaliera: …". Se compare "Firmware sconosciuto" o
   una versione strana, copiare dal log la risposta `12 1A`.
 - **Esito:** —
+
+## Fase 3: sincronizzazione dal vivo dalla pedaliera (2026-12-17)
+
+Fase 1 del piano funzioni da SmartBox.
+
+- **Fatto:** `decodePedalPush()` (`protocol.js`) e `presetEngine.applyPedalPush()`: `12 48` parametro, `12 49`
+  on/off (blocco 9 = Clone), `12 47`/`12 44` → rilettura di `12 41` dopo 150 ms, `12 42` volume e BPM (evento
+  `tempoChange`), `12 45` flag "non salvato" (chiesto anche dopo ogni lettura dello stato), `12 4A` SAVE con nome,
+  `12 1B 03/04` → rilettura dei nomi degli slot. Nessun invio in risposta; ridisegno al massimo ogni 30 ms.
+  `docs/PROTOCOL.md` §8b.
+- **Verificato:** `frontend/test/engine/pedal-push.test.mjs` (15 test, USB e BLE): manopola, raffica di 50 valori
+  (vince l'ultimo, ≤ 5 ridisegni, zero comandi inviati), blocchi, Clone, una sola rilettura per modello + catena, BPM,
+  volume, dirty/SAVE. Formati **[P]** (note SmartBox, nessuna cattura nostra).
+- **Da provare sulla pedaliera:** con il sito aperto, via USB e poi BLE: girare una manopola (la manopola nel sito si
+  muove), premere un pulsante FX (l'interruttore segue), cambiare modello con l'encoder (il sito rilegge e mostra il
+  modello), tap tempo (log "BPM …"), modificare e poi SAVE (asterisco che compare e sparisce, nome giusto). Se un
+  messaggio non viene capito, il log "Ricevuto: 12 xx …" mostra i byte da mandarmi.
+- **Esito:** —

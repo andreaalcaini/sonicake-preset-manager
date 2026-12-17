@@ -1081,3 +1081,58 @@ export function decodeNativePresetNames(payloadBytesOrHex) {
 
 
 
+
+/**
+ * Messages the pedal sends by itself when something changes on it (knob, FX button, footswitch,
+ * SAVE). Formats from the SmartBox research notes (EDITOR.md 2.5) [P]; the pedal does not echo
+ * changes made by an editor, so applying one never needs an answer.
+ *   12 48 blk u32, param u32 (algId), f32         parameter
+ *   12 49 blk u32, on u32                         block on/off (blk 9 = Clone instead of factory AMP)
+ *   12 47 ...                                     model changed (re-read the state)
+ *   12 44 ...                                     chain changed (re-read the state)
+ *   12 42 tag u16, len u16, value                 0x2001 preset volume, 0x2002 BPM (also tap tempo)
+ *   12 45 flag                                    1 = live buffer modified, 0 = saved
+ *   12 4A slot, 3 bytes, name                     preset saved with a name on the pedal
+ *   12 1B kind                                    2 preset saved / copied / reset, 3 Clone, 4 IR committed
+ *   12 11 / 12 16 / 12 17                         global setting / EXP-FS assignment changed
+ * @param {Uint8Array|number[]} p whole payload
+ * @returns {object|null} { type, ... } or null when p is not a pedal push
+ */
+export function decodePedalPush(p) {
+  if (!p || p.length < 2 || p[0] !== 0x12) return null;
+  const u32 = (o) => (p[o] | (p[o + 1] << 8) | (p[o + 2] << 16) | (p[o + 3] << 24)) >>> 0;
+  const f32 = (o) => new DataView(Uint8Array.from(p.slice(o, o + 4)).buffer).getFloat32(0, true);
+  switch (p[1]) {
+    case 0x48:
+      if (p.length < 14) return null;
+      return { type: 'param', block: u32(2), param: u32(6), value: f32(10) };
+    case 0x49:
+      if (p.length < 10) return null;
+      return { type: 'blockOn', block: u32(2), on: u32(6) !== 0 };
+    case 0x47: return { type: 'model' };
+    case 0x44: return { type: 'chain' };
+    case 0x42: {
+      if (p.length < 7) return null;
+      const tag = p[2] | (p[3] << 8);
+      const value = p.length >= 8 ? p[6] | (p[7] << 8) : p[6];
+      if (tag === 0x2001) return { type: 'presetVolume', value: p[6] };
+      if (tag === 0x2002) return { type: 'bpm', value };
+      return { type: 'other', tag };
+    }
+    case 0x45:
+      if (p.length < 3) return null;
+      return { type: 'dirty', dirty: p[2] === 1 };
+    case 0x4A: {
+      if (p.length < 7) return null;
+      let name = '';
+      for (const b of p.slice(6, 16)) { if (b === 0) break; if (b >= 0x20 && b < 0x7F) name += String.fromCharCode(b); }
+      return { type: 'saved', slot: p[2] + 1, name: name.trim() };
+    }
+    case 0x1B:
+      if (p.length < 3) return null;
+      return { type: 'commit', kind: p[2] };
+    case 0x11: return { type: 'global', tag: p[2] | (p[3] << 8) };
+    case 0x16: case 0x17: return { type: 'assign' };
+    default: return null;
+  }
+}

@@ -27,7 +27,8 @@ import {
   decodeParameterValues,
   decodeName,
   decodeNativeHardwareDump,
-  decodeNativePresetNames
+  decodeNativePresetNames,
+  decodePedalPush
 } from './protocol.js';
 import { PrstParser } from './prst-parser.js';
 import { cherryPi } from './cherrypi.js';
@@ -143,6 +144,7 @@ export class PresetEngine {
 
     // Event listeners
     this.listeners = {
+      tempoChange: new Set(),
       stateChange: new Set(),
       presetListChange: new Set(),
       dirtyChange: new Set(),
@@ -159,6 +161,7 @@ export class PresetEngine {
 
   onStateChange(cb) { this.listeners.stateChange.add(cb); return () => this.listeners.stateChange.delete(cb); }
   onPresetListChange(cb) { this.listeners.presetListChange.add(cb); return () => this.listeners.presetListChange.delete(cb); }
+  onTempoChange(cb) { this.listeners.tempoChange.add(cb); return () => this.listeners.tempoChange.delete(cb); }
   onDirtyChange(cb) { this.listeners.dirtyChange.add(cb); return () => this.listeners.dirtyChange.delete(cb); }
   onSlotChange(cb) { this.listeners.slotChange.add(cb); return () => this.listeners.slotChange.delete(cb); }
   onUserSlotsChange(cb) { this.listeners.userSlotsChange.add(cb); return () => this.listeners.userSlotsChange.delete(cb); }
@@ -358,6 +361,13 @@ export class PresetEngine {
       return;
     }
 
+    // 0. Changes made on the pedal itself (knobs, FX buttons, footswitches, SAVE)
+    const push = message ? decodePedalPush(message.payload) : null;
+    if (push) {
+      this.applyPedalPush(push);
+      return;
+    }
+
     // 1. Clone Amp / NAM Names Response (signature: 01020204)
     if (cleanHex.indexOf('01020204') >= 0 && cleanHex.length >= 80) {
       connection.log('Received Clone Amp (NAM) profile names data from hardware.', 'info');
@@ -451,6 +461,95 @@ export class PresetEngine {
       this.isWaitingForPresetNumber = false;
       return;
     }
+  }
+
+  /**
+   * Apply a change made on the pedal itself. Only the local state changes: nothing is sent back
+   * (the pedal does not echo editor changes, so there is no loop). Redraws are coalesced.
+   */
+  applyPedalPush(push) {
+    const a = this.activePreset;
+    const name = (b) => MODULE_NAMES[b] ?? `blocco ${b}`;
+    switch (push.type) {
+      case 'param': {
+        if (push.block > 9 || !Number.isFinite(push.value)) return;
+        if (!a.parameters[push.block]) a.parameters[push.block] = {};
+        a.parameters[push.block][push.param] = Math.round(push.value);
+        connection.log(`Dalla pedaliera: ${name(push.block)} parametro ${push.param} = ${Math.round(push.value * 100) / 100}`, 'info');
+        this.scheduleRemoteRedraw();
+        return;
+      }
+      case 'blockOn':
+        if (push.block === 9) a.ampMode = push.on ? 'clone' : 'factory';
+        else if (push.block < 9) a.states[push.block] = push.on;
+        else return;
+        connection.log(`Dalla pedaliera: ${push.block === 9 ? 'Clone' : name(push.block)} ${push.on ? 'acceso' : 'spento'}`, 'info');
+        this.scheduleRemoteRedraw();
+        return;
+      case 'model':
+      case 'chain':
+        // The pushed layout is not captured yet: read the whole state again
+        connection.log(`Dalla pedaliera: ${push.type === 'model' ? 'modello' : 'catena'} cambiato, rileggo il preset.`, 'info');
+        this.scheduleRemoteResync();
+        return;
+      case 'presetVolume':
+        a.volume = Math.max(0, Math.min(100, push.value));
+        this.scheduleRemoteRedraw();
+        return;
+      case 'bpm':
+        a.bpm = push.value;
+        connection.log(`Dalla pedaliera: BPM ${push.value}`, 'info');
+        this.emit('tempoChange', push.value);
+        return;
+      case 'dirty':
+        if (this.isDirty !== push.dirty) {
+          this.isDirty = push.dirty;
+          this.emit('dirtyChange', push.dirty);
+        }
+        return;
+      case 'saved': {
+        const item = this.presetList[push.slot - 1];
+        if (item && push.name) item.name = push.name;
+        if (push.slot === this.currentSlot && push.name) a.name = push.name;
+        connection.log(`Preset salvato sulla pedaliera: ${this.getSlotCode(push.slot)} ${push.name}`, 'success');
+        if (this.isDirty) { this.isDirty = false; this.emit('dirtyChange', false); }
+        this.emit('presetListChange', this.presetList);
+        return;
+      }
+      case 'commit':
+        // Our own writes wait for their commit themselves
+        if (this.isBusyWithPedal()) return;
+        if (push.kind === 3) this.syncCloneAmpNames();
+        else if (push.kind === 4) this.syncUserIRNames();
+        return;
+      default:
+        connection.log(`Dalla pedaliera: impostazione cambiata (${push.type}).`, 'info');
+    }
+  }
+
+  /** Ask whether the pedal's live buffer has unsaved edits ([12 45] -> [12 45 00|01], applied as a push) */
+  requestDirtyFlag() {
+    if (!connection.isConnected || this.isBusyWithPedal()) return;
+    connection.writeRawBytes(buildStreamingFlashPackets(Uint8Array.from([0x12, 0x45]))[0]);
+  }
+
+  /** At most one redraw every 30 ms however fast the pedal sends changes */
+  scheduleRemoteRedraw() {
+    if (this.remoteRedrawTimer) return;
+    this.remoteRedrawTimer = setTimeout(() => {
+      this.remoteRedrawTimer = null;
+      this.presetCache?.set?.(this.currentSlot, JSON.parse(JSON.stringify(this.activePreset)));
+      this.emit('stateChange', this.activePreset);
+    }, 30);
+  }
+
+  /** One state read 150 ms after the last model / chain change (never during a write) */
+  scheduleRemoteResync() {
+    clearTimeout(this.remoteResyncTimer);
+    this.remoteResyncTimer = setTimeout(() => {
+      if (!connection.isConnected || this.isBusyWithPedal() || this.isWaitingForPresetDump) return;
+      this.syncCurrentPresetState();
+    }, 150);
   }
 
   decodeAndApplyUserNames(packet, type) {
@@ -626,6 +725,7 @@ export class PresetEngine {
             this.emit('stateChange', this.activePreset);
             this.reportPresetToServer();
             connection.log(`Preset "${this.activePreset.name}" caricato dalla pedaliera!`, 'success');
+            this.requestDirtyFlag();
             return;
           }
         } catch (e) {

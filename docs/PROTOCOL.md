@@ -139,6 +139,23 @@ Alla connessione, dopo nomi e stato, `frontend/src/core/firmware.js` fa tre lett
 - Risultato: originale (con versione), CherryPi, CFW 0.5, sconosciuto (nessuna risposta a `12 1A`). Si vede accanto al nome della connessione e nel log.
 - La versione esatta di CherryPi non è leggibile: `12 3F 00` riporta il formato del catalogo ("0.37"), non la versione del firmware.
 
+## 8b. Messaggi spontanei della pedaliera [P]
+
+Quando qualcosa cambia sulla pedaliera stessa, lei invia un messaggio senza che il sito lo chieda. Non rimanda mai le modifiche fatte da un editor, quindi applicarli non crea rimbalzi. Formati dalle note SmartBox (`EDITOR.md` §2.5) [P]; decodifica `decodePedalPush()` in `protocol.js`, applicazione `presetEngine.applyPedalPush()`, test `frontend/test/engine/pedal-push.test.mjs`.
+
+| Messaggio | Contenuto | Cosa fa il sito |
+|---|---|---|
+| `12 48 <blk u32> <param u32> <f32>` | parametro (param = algId, come `11 48`) | aggiorna la manopola |
+| `12 49 <blk u32> <on u32>` | blocco acceso/spento; blocco 9 = Clone al posto dell'AMP di fabbrica | aggiorna interruttore / modo AMP |
+| `12 47 …` / `12 44 …` | modello / catena cambiati (formato non catturato) | rilegge `12 41` dopo 150 ms |
+| `12 42 <tag u16> <len u16> <valore>` | `0x2001` volume del preset, `0x2002` BPM (anche tap tempo) | aggiorna volume / BPM |
+| `12 45 <00/01>` | buffer modificato e non salvato | asterisco "non salvato"; il sito lo chiede anche con `12 45` dopo ogni lettura dello stato |
+| `12 4A <slot0> 00 00 00 <nome>` | preset salvato con SAVE | nome aggiornato, asterisco tolto |
+| `12 1B <02/03/04>` | salvataggio preset / Clone / IR completato | rilegge i nomi degli slot (non durante le scritture del sito) |
+| `12 11`, `12 16`, `12 17` | impostazione globale, assegnazioni EXP/FS | solo log |
+
+Il sito ridisegna al massimo ogni 30 ms e non invia nulla in risposta.
+
 ## 9. Firmware custom CherryPi (EML CFW) [P]
 
 Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.

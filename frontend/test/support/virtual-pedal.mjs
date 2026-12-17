@@ -87,6 +87,7 @@ export class VirtualPedal {
     this.cfw05 = cfw05;
     // Base firmware version answered to 12 1A (u32 LE, V1.0.6); null = no answer
     this.version = version;
+    this.liveModified = false; // dirty flag answered to 12 45
     this.cfwWrites = [];
     this.macros = [255, 255, 255, 255, 255, 255, 255, 255, ...Array(4).fill([0, 60, 10, 40, 0, 100]).flat()];
     this.stomps = [0b100, 0b10000000]; // DRV on the left switch, DLY on the right one
@@ -94,6 +95,17 @@ export class VirtualPedal {
     this.display = [5, 6, 2, 0, 10, 0, 1, 0];
     this.catalog = CFW_CATALOG;
   }
+
+  /**
+   * Something changed on the pedal itself (knob, FX button, footswitch, SAVE): it sends the
+   * message unasked, in 19-byte frames like every answer (EDITOR.md 2.5 of the SmartBox notes).
+   */
+  pushFromPedal(payload) { this.respond(Uint8Array.from(payload)); }
+  turnKnob(block, param, value) {
+    const f = new DataView(new ArrayBuffer(4)); f.setFloat32(0, value, true);
+    this.pushFromPedal([0x12, 0x48, block, 0, 0, 0, param, 0, 0, 0, ...new Uint8Array(f.buffer)]);
+  }
+  toggleBlock(block, on) { this.pushFromPedal([0x12, 0x49, block, 0, 0, 0, on ? 1 : 0, 0, 0, 0]); }
 
   /** Plug the pedal into the site's connection object */
   attach() {
@@ -212,6 +224,7 @@ export class VirtualPedal {
         return this.respond(out);
       }
       if (p[1] === 0x43) return this.respond(Uint8Array.from([0x12, 0x43, this.current, 0]));
+      if (p[1] === 0x45) return this.respond(Uint8Array.from([0x12, 0x45, this.liveModified ? 1 : 0]));
       if (p[1] === 0x41) return this.respond(fixture('preset4_dump.bin'));
       if (p[1] === 0x4F) {
         const out = new Uint8Array(508);

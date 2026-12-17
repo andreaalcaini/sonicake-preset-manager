@@ -36,6 +36,7 @@ sonicake-preset-manager/
 │   │   │   ├── protocol.js     # Framing SysEx, CRC16 (VTSI), CRC8 SMBus PEC (0x07), convertitore Low Model
 │   │   │   ├── preset-engine.js # State machine 50 preset, flash streaming (Clone AMP & IR), export/import, swap
 │   │   │   ├── firmware.js     # Riconoscimento del firmware alla connessione: originale (versione), CherryPi, CFW 0.5
+│   │   │   ├── randomizer.js   # Preset casuale sicuro: limiti di volume/gain/feedback, seme riproducibile, solo comandi della libreria
 │   │   │   ├── cherrypi.js     # Firmware custom CherryPi (EML CFW): rilevamento, Macro, Stomps, ACID, Display, catalogo modelli
 │   │   │   └── prst-parser.js  # Parser file .prst
 │   │   ├── components/

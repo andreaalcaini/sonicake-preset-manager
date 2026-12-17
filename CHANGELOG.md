@@ -9,6 +9,7 @@ rilasciato" in una sezione nuova, crea il tag `vX.Y.Z` e fai push del tag.
 
 ## Non ancora rilasciato
 
+- Preset casuale (menu Altro): effetti e parametri a caso con volumi limitati, solo dal vivo, Annulla per tornare indietro.
 - Impostazioni della pedaliera (menu Altro): volume master e livelli di ingresso, registrazione e monitor letti dalla pedaliera e modificabili.
 - Looper e comandi (menu Altro): looper, tap tempo, CTRL1/CTRL2, accordatore e pedale d'espressione della pedaliera comandati dal sito.
 - Copia di un preset su un altro direttamente nella pedaliera, e ripristino dalla fabbrica (da F05 a U05), con copia di sicurezza del preset sostituito.

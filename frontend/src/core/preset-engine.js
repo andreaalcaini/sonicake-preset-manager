@@ -6,6 +6,7 @@
  */
 
 import { connection } from './connection.js';
+import { buildRandomPreset } from './randomizer.js';
 import { COMMAND_LIBRARY_DATA } from '../data/command-library.js';
 import { MODULE_LIBRARY_DATA } from '../data/module-library.js';
 import {
@@ -1368,6 +1369,48 @@ export class PresetEngine {
   }
 
   // --- Undo / Redo ---
+
+  /**
+   * Random live preset, with the limits of randomizer.js (nothing is saved; Annulla brings the old one back).
+   * The commands go out one at a time, after a dip of the preset volume, and the volume comes back last.
+   * @param {{ seed?: number }} [opts]
+   * @returns {Promise<number>} the seed, to get the same result again
+   */
+  async randomizePreset({ seed } = {}) {
+    if (this.isBusyWithPedal()) throw new Error('La pedaliera sta scrivendo: riprova tra poco.');
+    if (this.randomizing) throw new Error('Preset casuale già in corso.');
+    const s = Number.isInteger(seed) ? seed >>> 0 : Math.floor(Math.random() * 0x100000000);
+    const next = buildRandomPreset(this.activePreset, {
+      modules: MODULE_LIBRARY_DATA.modules,
+      effectLibrary: MODULE_LIBRARY_DATA.effectLibrary,
+      parameterCommands: COMMAND_LIBRARY_DATA.parameters
+    }, s);
+    this.pushUndoSnapshot();
+    this.activePreset = next;
+    this.markDirty();
+    this.emit('stateChange', this.activePreset);
+    if (connection.isConnected) {
+      this.randomizing = true;
+      const send = async (cmd) => { if (cmd) { await connection.writeCommand(cmd); await new Promise(r => setTimeout(r, 10)); } };
+      try {
+        await send(COMMAND_LIBRARY_DATA.globalCommands?.presetVolume?.[Math.min(next.volume, 20)]);
+        for (const [mod, fx] of Object.entries(next.selectedEffects)) {
+          if (Number(mod) === 9 || (Number(mod) === 3 && next.ampMode === 'clone')) continue;
+          await send(COMMAND_LIBRARY_DATA.effectTypes?.[mod]?.[fx]);
+        }
+        for (const [mod, params] of Object.entries(next.parameters)) {
+          if (Number(mod) === 9) continue;
+          for (const [alg, val] of Object.entries(params)) await send(COMMAND_LIBRARY_DATA.parameters?.[mod]?.[alg]?.[val]);
+        }
+        for (const [mod, on] of Object.entries(next.states)) await send(COMMAND_LIBRARY_DATA.moduleStates?.[mod]?.[on ? 'on' : 'off']);
+        await send(COMMAND_LIBRARY_DATA.globalCommands?.presetVolume?.[next.volume]);
+      } finally {
+        this.randomizing = false;
+      }
+    }
+    connection.log(`Preset casuale (seme ${s}): solo dal vivo, Annulla per tornare indietro.`, 'info');
+    return s;
+  }
 
   pushUndoSnapshot() {
     this.undoStack.push(this.takeSnapshot());

@@ -707,6 +707,19 @@ describe('looper e comandi', () => {
       assert.ok(g.overflow <= 0, `${g.overflow}px di scroll orizzontale`);
       assert.equal(errors.length, before, errors.at(-1));
       await page.evaluate(() => document.getElementById('globalsModalOverlay').classList.remove('active'));
+      // Preset casuale: changes the live preset, Annulla brings it back
+      const rnd = await page.evaluate(async () => {
+        const e = window.app.presetEngine;
+        const before = JSON.stringify(e.activePreset.selectedEffects);
+        document.getElementById('btnRandomPreset').click();
+        await new Promise(r => setTimeout(r, 2500));
+        const after = JSON.stringify(e.activePreset.selectedEffects);
+        e.undo();
+        return { changed: before !== after, restored: JSON.stringify(e.activePreset.selectedEffects) === before, dirty: e.isDirty };
+      });
+      assert.equal(rnd.changed, true);
+      assert.equal(rnd.restored, true);
+      assert.equal(errors.length, before, errors.at(-1));
       await page.evaluate(() => document.getElementById('disconnectBtn').click());
       await load({}, null);
     });

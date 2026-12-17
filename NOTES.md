@@ -148,3 +148,20 @@ Fase 5 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   aggiornarsi. Se compare "non ha risposto", annotarlo.
 - **Esito:** —
 
+## Fase 8: preset casuale sicuro (2026-12-17)
+
+Fase 6 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q).
+
+- **Fatto:** menu Altro → "Preset casuale" (`core/randomizer.js`, `presetEngine.randomizePreset()`). Sceglie a caso
+  effetti e parametri tra i valori della libreria comandi, con limiti contro i salti di volume (volumi e wet ≤ 65 %,
+  gain/fuzz/sustain e feedback ≤ 70 %, bande EQ ±25, interruttori e menu al valore di base). Non tocca catena,
+  modalità AMP, slot Clone, gate NR e volume master; il volume del preset non sale mai (al massimo 70). Invio: prima il
+  volume abbassato, poi un comando ogni 10 ms, per ultimo il volume. Solo dal vivo: niente salvataggio, Annulla torna al
+  preset di prima. Il seme compare nell'avviso e nel log (stesso seme = stesso risultato).
+- **Verificato:** `test/engine/randomizer.test.mjs` 6/6 (500 semi entro i limiti, ogni valore con il suo comando,
+  sulla pedaliera solo `11 42/47/48/49`, mai il volume master, Annulla). `npm test` 152/152, build OK, `test:ui`
+  44/44 (pulsante e Annulla nell'interfaccia).
+- **Da provare sulla pedaliera:** a volume basso, "Preset casuale" più volte via USB e BLE: nessun salto di volume
+  forte, nessun fischio di feedback, la pedaliera resta reattiva; Annulla deve riportare il suono di prima.
+- **Esito:** —
+

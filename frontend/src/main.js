@@ -283,6 +283,15 @@ class App {
       remoteModal.open();
     });
 
+    document.getElementById('btnRandomPreset')?.addEventListener('click', async () => {
+      try {
+        const seed = await presetEngine.randomizePreset();
+        notify(`Preset casuale (seme ${seed}): volumi limitati, niente è salvato. Annulla per tornare indietro.`, 'success');
+      } catch (err) {
+        notify(err.message, 'warning');
+      }
+    });
+
     document.getElementById('btnOpenGlobals')?.addEventListener('click', () => {
       globalsModal.open();
     });

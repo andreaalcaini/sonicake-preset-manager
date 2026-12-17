@@ -130,3 +130,21 @@ Fase 4 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   non rispondono.
 - **Esito:** —
 
+## Fase 7: impostazioni della pedaliera (2026-12-17)
+
+Fase 5 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q).
+
+- **Fatto:** alla connessione il sito legge le impostazioni globali (`12 10`): il volume master ora viene dalla
+  pedaliera invece che dal valore ricordato dal browser. Menu Altro → "Impostazioni della pedaliera": volume master
+  e i quattro livelli (ingresso, registrazione FX, monitor, registrazione BT) con le scritture `11 11` della libreria
+  comandi, già catturate e finora non usate dall'interfaccia. Un cambio fatto dai menu della pedaliera (`12 11`) fa
+  rileggere i valori. Formato della risposta **[P]** (`docs/PROTOCOL.md` §8f).
+- **Verificato:** `test/engine/global-settings.test.mjs` 10/10 (USB e BLE): decodifica piatta, con contenitore e con
+  byte di riempimento, stessi tag dei comandi della libreria, scrittura limitata a -20..20, rilettura dopo `12 11`,
+  firmware muto. `npm test` 146/146, build OK, `test:ui` 44/44 (finestra su desktop e smartphone).
+- **Da provare sulla pedaliera:** dopo la connessione il volume master nella barra della catena deve essere quello
+  della pedaliera. In "Impostazioni della pedaliera" i valori devono coincidere con i menu della pedaliera; spostare
+  Monitor e controllare sul menu; cambiare un livello dal menu della pedaliera con la finestra aperta: deve
+  aggiornarsi. Se compare "non ha risposto", annotarlo.
+- **Esito:** —
+

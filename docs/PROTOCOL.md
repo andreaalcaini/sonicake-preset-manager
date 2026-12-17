@@ -197,6 +197,18 @@ normali, non SysEx: USB `B0 cc vv`, BLE `80 80 B0 cc vv` (`connection.sendContro
 
 Non usati: 1 (preset), 6 (volume master: mai toccato), 7, 22-25, 29, 43-51, 67-69, 92-95.
 
+## 8f. Impostazioni globali [P]
+
+- Lettura: `12 10` → `12 10` + record TLV `u16 tag, u16 len, valore` (107 byte in tutto secondo EDITOR.md di
+  SmartBox). `decodeGlobalSettings()` apre anche un record contenitore (come il tag 2 del dump `12 41`) e legge i
+  valori da 4 byte come `i32`. Tag usati: `0x202` volume master (0-100), `0x301` ingresso, `0x401` registrazione FX,
+  `0x402` monitor, `0x405` registrazione BT (-20..20). Struttura della risposta **[P]**, mai catturata da noi.
+- Scrittura: `11 11 <u32 tag> <i32 valore>`, le voci `globalCommands` della libreria comandi (catturate) **[C]**.
+- La pedaliera segnala un cambio fatto sui suoi menu con `12 11 tag …` (§8b): il sito rilegge `12 10`.
+- Funzioni: `presetEngine.readGlobalSettings()` (alla connessione, dopo il riconoscimento del firmware),
+  `setGlobalLevel()`, finestra "Impostazioni della pedaliera" (`GlobalSettingsModal.js`). Le assegnazioni EXP/FS
+  (`11 16`) restano fuori: serve prima una cattura.
+
 ## 9. Firmware custom CherryPi (EML CFW) [P]
 
 Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.

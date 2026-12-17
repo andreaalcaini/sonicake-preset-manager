@@ -27,6 +27,7 @@ import { SetlistModal } from './components/SetlistModal.js';
 import { BackingTrackModal } from './components/BackingTrackModal.js';
 import { CherryPiModal } from './components/CherryPiModal.js';
 import { RemoteModal } from './components/RemoteModal.js';
+import { GlobalSettingsModal } from './components/GlobalSettingsModal.js';
 import { firmware, firmwareLabel } from './core/firmware.js';
 import { decodePresetBundle } from './utils/bundle-encoder.js';
 import { FEATURES, applyFeatureFlags } from './config/features.js';
@@ -90,6 +91,7 @@ class App {
     const cherryPiModal = new CherryPiModal(document.getElementById('cherryPiModalOverlay'));
     this.cherryPiModal = cherryPiModal;
     const remoteModal = new RemoteModal(document.getElementById('remoteModalOverlay'));
+    const globalsModal = new GlobalSettingsModal(document.getElementById('globalsModalOverlay'));
 
     // Store references
     this.signalChain = signalChain;
@@ -186,7 +188,10 @@ class App {
         setTimeout(async () => {
           await presetEngine.runInitialSyncSequence();
           await new Promise(r => setTimeout(r, 1500));
-          if (connection.isConnected) firmware.detect().catch(() => {});
+          // Firmware first (CherryPi / CFW 0.5 decide what can be asked), then the global settings (12 10)
+          if (connection.isConnected) {
+            firmware.detect().catch(() => {}).then(() => presetEngine.readGlobalSettings().catch(() => {}));
+          }
         }, 300);
       }
     });
@@ -276,6 +281,10 @@ class App {
 
     document.getElementById('btnOpenRemote')?.addEventListener('click', () => {
       remoteModal.open();
+    });
+
+    document.getElementById('btnOpenGlobals')?.addEventListener('click', () => {
+      globalsModal.open();
     });
 
     document.getElementById('btnOpenHelp')?.addEventListener('click', () => {

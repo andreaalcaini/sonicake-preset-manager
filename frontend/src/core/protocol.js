@@ -1187,3 +1187,50 @@ export function parseCloneReadback(p) {
   }
   return { name: name.trim(), lowModel };
 }
+
+/**
+ * Global settings (stock firmware, EDITOR.md of SmartBox §2.3): request 12 10, reply 12 10 + TLV records
+ * `u16 tag, u16 len, value` (107 bytes in total) [P]. A record whose value is itself a whole TLV list
+ * (a container, like tag 2 in the 12 41 dump) is opened. Values of 4 bytes are read as i32 LE.
+ * Writes use 11 11 <u32 tag> <i32 value> (globalCommands of the command library, captured).
+ */
+export const GLOBAL_TAGS = {
+  masterVolume: 0x202, inputLevel: 0x301, fxRecLevel: 0x401, monitorLevel: 0x402, btRecLevel: 0x405
+};
+
+export function decodeGlobalSettings(p) {
+  const bytes = p instanceof Uint8Array ? p : Uint8Array.from(p);
+  if (bytes.length < 2 || bytes[0] !== 0x12 || bytes[1] !== 0x10) return null;
+  const tags = new Map();
+  const walk = (from, to, depth) => {
+    const recs = [];
+    let o = from;
+    while (o + 4 <= to) {
+      const tag = bytes[o] | (bytes[o + 1] << 8);
+      const len = bytes[o + 2] | (bytes[o + 3] << 8);
+      if (o + 4 + len > to) return null;
+      recs.push([tag, o + 4, len]);
+      o += 4 + len;
+    }
+    if (o !== to) return null;
+    for (const [tag, at, len] of recs) {
+      if (depth < 2 && len > 4 && walk(at, at + len, depth + 1)) continue; // container opened
+      const value = len === 4 ? new DataView(bytes.buffer, bytes.byteOffset + at, 4).getInt32(0, true)
+        : len === 2 ? (bytes[at] | (bytes[at + 1] << 8))
+        : len === 1 ? bytes[at] : null;
+      tags.set(tag, { value, bytes: bytes.slice(at, at + len) });
+    }
+    return true;
+  };
+  // A trailing pad byte or two must not hide the records
+  for (let end = bytes.length; end >= Math.max(2, bytes.length - 3); end--) {
+    tags.clear();
+    if (walk(2, end, 0)) break;
+  }
+  const out = { tags };
+  for (const [key, tag] of Object.entries(GLOBAL_TAGS)) {
+    const v = tags.get(tag)?.value;
+    out[key] = Number.isInteger(v) ? v : null;
+  }
+  return out;
+}

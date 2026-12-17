@@ -23,6 +23,7 @@ import {
   buildClonePayload,
   buildSlotRenamePayload,
   buildCloneReadRequest,
+  decodeGlobalSettings,
   parseCloneReadback,
   decodePresetStateAndOrder,
   decodeSelectedEffects,
@@ -152,7 +153,8 @@ export class PresetEngine {
       dirtyChange: new Set(),
       slotChange: new Set(),
       userSlotsChange: new Set(),
-      syncProgress: new Set()
+      syncProgress: new Set(),
+      globalSettings: new Set()
     };
 
     // Attach connection message listener
@@ -168,6 +170,7 @@ export class PresetEngine {
   onSlotChange(cb) { this.listeners.slotChange.add(cb); return () => this.listeners.slotChange.delete(cb); }
   onUserSlotsChange(cb) { this.listeners.userSlotsChange.add(cb); return () => this.listeners.userSlotsChange.delete(cb); }
   onSyncProgress(cb) { this.listeners.syncProgress.add(cb); return () => this.listeners.syncProgress.delete(cb); }
+  onGlobalSettings(cb) { this.listeners.globalSettings.add(cb); return () => this.listeners.globalSettings.delete(cb); }
 
   emit(event, data) {
     if (this.listeners[event]) {
@@ -524,9 +527,47 @@ export class PresetEngine {
         if (push.kind === 3) this.syncCloneAmpNames();
         else if (push.kind === 4) this.syncUserIRNames();
         return;
+      case 'global':
+        // A global setting changed on the pedal: read them again (one read for a burst of changes)
+        clearTimeout(this.globalRefreshTimer);
+        this.globalRefreshTimer = setTimeout(() => this.readGlobalSettings().catch(() => {}), 200);
+        return;
       default:
         connection.log(`Dalla pedaliera: impostazione cambiata (${push.type}).`, 'info');
     }
+  }
+
+  /**
+   * Read the pedal's global settings (12 10): master volume and the four levels. The master volume read here
+   * replaces the one remembered locally. Read only.
+   * @returns {Promise<object|null>} { masterVolume, inputLevel, fxRecLevel, monitorLevel, btRecLevel } or null
+   */
+  async readGlobalSettings(timeoutMs = 1500) {
+    if (!connection.isConnected || this.isBusyWithPedal()) return null;
+    const pending = this.waitForFrame((f) => (
+      f.payload.length > 6 && f.payload[0] === 0x12 && f.payload[1] === 0x10 ? f.payload : null
+    ), timeoutMs, 'impostazioni globali');
+    await connection.writeRawBytes(buildStreamingFlashPackets(Uint8Array.from([0x12, 0x10]))[0]);
+    let data;
+    try { data = await pending; } catch (_) { return null; }
+    const g = decodeGlobalSettings(data);
+    if (!g) return null;
+    this.globalSettings = g;
+    if (Number.isInteger(g.masterVolume) && g.masterVolume >= 0 && g.masterVolume <= 100 && g.masterVolume !== this.masterVolume) {
+      this.setMasterVolume(g.masterVolume, false);
+      this.emit('stateChange', this.activePreset);
+    }
+    this.emit('globalSettings', g);
+    return g;
+  }
+
+  /** Write one level (inputLevel, fxRecLevel, monitorLevel, btRecLevel: -20..20) with the captured 11 11 command */
+  setGlobalLevel(key, value) {
+    const v = Math.max(-20, Math.min(20, Math.round(value)));
+    const cmd = COMMAND_LIBRARY_DATA.globalCommands?.[key]?.[v];
+    if (!cmd) throw new Error(`Impostazione sconosciuta: ${key}.`);
+    if (this.globalSettings) this.globalSettings[key] = v;
+    this.sendThrottled(key, cmd);
   }
 
   /** Ask whether the pedal's live buffer has unsaved edits ([12 45] -> [12 45 00|01], applied as a push) */

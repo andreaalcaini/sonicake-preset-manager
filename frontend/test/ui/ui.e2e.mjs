@@ -653,7 +653,7 @@ describe('firmware CherryPi', () => {
 
 describe('looper e comandi', () => {
   for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smartphone', width: 390, height: 844, isMobile: true, hasTouch: true }]) {
-    it(`${vp.label}: si apre con la pedaliera, manda i CC, niente scroll orizzontale`, async () => {
+    it(`${vp.label}: looper e impostazioni si aprono con la pedaliera, CC inviati, niente scroll orizzontale`, async () => {
       await page.setViewport({ ...vp, deviceScaleFactor: 1 });
       await page.evaluate(() => sessionStorage.setItem('fakeFlags', JSON.stringify({ midiPermission: 'granted' })));
       await load({ midiPermission: 'granted' }, null);
@@ -687,6 +687,26 @@ describe('looper e comandi', () => {
       assert.ok(r.overflow <= 0, `${r.overflow}px di scroll orizzontale`);
       assert.equal(errors.length, before, errors.at(-1));
       await page.evaluate(() => document.getElementById('remoteModalOverlay').classList.remove('active'));
+      // Impostazioni della pedaliera: this fake pedal does not answer 12 10, the window says so
+      const g = await page.evaluate(async () => {
+        document.getElementById('btnOpenGlobals').click();
+        await new Promise(r => setTimeout(r, 2000));
+        const overlay = document.getElementById('globalsModalOverlay');
+        const body = overlay.querySelector('.cp-body');
+        return {
+          open: overlay.classList.contains('active'),
+          sliders: overlay.querySelectorAll('input[type=range]').length,
+          note: overlay.querySelector('.cp-note')?.textContent || '',
+          overflow: Math.max(document.documentElement.scrollWidth - innerWidth, body.scrollWidth - body.clientWidth)
+        };
+      });
+      if (process.env.REMOTE_SHOTS) await page.screenshot({ path: `${process.env.REMOTE_SHOTS}/${vp.label}-globals.png` });
+      assert.equal(g.open, true);
+      assert.equal(g.sliders, 5);
+      assert.match(g.note, /non ha risposto/);
+      assert.ok(g.overflow <= 0, `${g.overflow}px di scroll orizzontale`);
+      assert.equal(errors.length, before, errors.at(-1));
+      await page.evaluate(() => document.getElementById('globalsModalOverlay').classList.remove('active'));
       await page.evaluate(() => document.getElementById('disconnectBtn').click());
       await load({}, null);
     });

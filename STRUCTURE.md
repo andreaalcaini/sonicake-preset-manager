@@ -47,6 +47,7 @@ sonicake-preset-manager/
 │   │   │   ├── UpdateBanner.js     # Barra "aggiornamento disponibile" (non ricarica durante una scrittura)
 │   │   │   ├── CherryPiModal.js    # Finestra "Firmware CherryPi" (menu Altro, solo se la pedaliera ha il CFW)
 │   │   │   ├── RemoteModal.js      # Finestra "Looper e comandi" (menu Altro): looper, tap, CTRL, EXP, accordatore via CC
+│   │   │   ├── GlobalSettingsModal.js # Finestra "Impostazioni della pedaliera": volume master e livelli (12 10 / 11 11)
 │   │   │   ├── ui-feedback.js      # Avvisi (notify), dialog di testo (askText) e conferma (askConfirm)
 │   │   │   ├── PresetPickerDialog.js
 │   │   │   ├── SlotTransferModal.js

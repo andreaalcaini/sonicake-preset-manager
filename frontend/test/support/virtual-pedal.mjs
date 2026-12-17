@@ -53,8 +53,10 @@ export class VirtualPedal {
   constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true } = {}) {
     this.site = site;
     this.cloneReadback = cloneReadback; // answers 12 25 (Clone slot read-back, stock firmware)
-    this.cloneData = [null, null, null, null, null];
-    this.controlChanges = []; // [cc, value] received as standard MIDI Control Change // Low Model stored in each Clone slot
+    this.cloneData = [null, null, null, null, null]; // Low Model stored in each Clone slot
+    this.controlChanges = []; // [cc, value] received as standard MIDI Control Change
+    this.globals = { 0x202: 72, 0x301: -3, 0x401: 0, 0x402: 5, 0x405: -20 }; // 12 10 / 11 11 (tag -> i32)
+    this.globalsReply = true;
     this.transport = transport;
     this.commitMs = commitMs;
     this.flashAck = flashAck;
@@ -176,6 +178,14 @@ export class VirtualPedal {
     return out;
   }
 
+  /** 12 10 reply [P]: one container record (tag 1) with the global settings, plus a version record */
+  globalsPayload() {
+    const rec = (tag, v) => [tag & 0xFF, tag >> 8, v.length & 0xFF, v.length >> 8, ...v];
+    const i32 = (v) => Array.from(new Uint8Array(Int32Array.of(v).buffer));
+    const inner = Object.entries(this.globals).flatMap(([t, v]) => rec(Number(t), i32(v)));
+    return Uint8Array.from([0x12, 0x10, ...rec(0x101, i32(0x01010006)), ...rec(1, inner)]);
+  }
+
   slotNamesPayload(kind) {
     this.commitIfDue();
     const list = kind === 'clone' ? this.clone : this.ir;
@@ -239,6 +249,7 @@ export class VirtualPedal {
       if (this.cfw05 && p[1] >= 0x3B && p[1] <= 0x3E) { this.errors.push(`lettura CherryPi 12 ${p[1].toString(16)} inviata al CFW 0.5`); return; }
       if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3F) return this.cfwRead(p);
       if (p[1] === 0x24) return this.respond(this.slotNamesPayload('clone'));
+      if (p[1] === 0x10) return this.globalsReply ? this.respond(this.globalsPayload()) : undefined;
       if (p[1] === 0x25) return this.cloneReadback ? this.respond(this.cloneReadbackPayload(p[2])) : undefined;
       if (p[1] === 0x20) return this.respond(this.slotNamesPayload('ir'));
       if (p[1] === 0x40) {
@@ -263,6 +274,10 @@ export class VirtualPedal {
       if (p[1] === 0x43 && !busy) { this.current = p[2]; this.respond(Uint8Array.from([0x12, 0x1B, 0x01, 0, 0, 0])); }
       if (p[1] === 0x49 && p[2] === 0x09 && !busy) this.ampMode = p[6];
       if (p[1] === 0x47 && p[2] === 0x09 && !busy) { this.activeClone = p[10]; this.respond(Uint8Array.from([0x12, 0x45, 0x01])); }
+      if (p[1] === 0x11 && p.length >= 10) {
+        const tag = p[2] | (p[3] << 8) | (p[4] << 16) | (p[5] << 24);
+        this.globals[tag] = new DataView(Uint8Array.from(p.slice(6, 10)).buffer).getInt32(0, true);
+      }
       if (p[1] === 0x4A) this.presets[p[2]].name = ascii(Uint8Array.from(p.slice(6, 16)));
       if (this.cfw05 && p[1] >= 0x3B && p[1] <= 0x3E) this.errors.push(`scrittura CherryPi 11 ${p[1].toString(16)} inviata al CFW 0.5`);
       if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3E) return this.ack(this.cfwWrite(p) ? 0 : 1);

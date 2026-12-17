@@ -1,7 +1,7 @@
 # Handoff
 
 **Leggi prima questo**, poi [AGENTS.md](AGENTS.md) (regole), [STRUCTURE.md](STRUCTURE.md) (mappa dei file) e
-l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-16 (Fase 1).
+l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-17 (Fase 8).
 
 ## Obiettivo
 
@@ -16,6 +16,11 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
   (dettagli ed etichette in [docs/PROTOCOL.md](docs/PROTOCOL.md)).
 - Firmware custom CherryPi: finestra nel menu Altro, verificata solo sulla pedaliera virtuale **[P]**.
 - Repository ripulito per la distribuzione open source (MIT), cronologia riscritta il 2026-12-16.
+- Piano funzioni da SmartBox (https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q) approvato e fatto per intero
+  (NOTES Fasi 2-8): riconoscimento del firmware, sincronizzazione dal vivo, copia dei Clone (`12 25`), copia dei
+  preset e ripristino dalla fabbrica, Looper e comandi (CC), impostazioni della pedaliera (`12 10`), preset casuale.
+  `11 6F`, `11 1F`, `11 46` bloccati in `connection.js`. Tutto **[P]** finché Andrea non lo prova.
+- Contributo alla documentazione di SmartBox: PR https://github.com/stanleygurvich/SmartBox/pull/1 (EDITOR.md §2.9).
 
 ## Punti aperti, in ordine di priorità
 
@@ -24,8 +29,8 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
    - `HARDWARE_FXID_TO_INTERNAL_ID` sfasata di uno per FX1, FX2 e IR (40 effetti su 109) **[P]**;
    - voci errate nella libreria comandi: Scream (payload da 10 byte), Clone slot 1 (`0x07000000` invece di
      `0x0F000000`), RVB algId 5 = 4 **[P]**.
-2. **Funzioni ispirate all'editor del firmware CherryPi** (sync dal vivo, backup Clone, comandi nativi, CC del
-   looper): piano in attesa di approvazione di Andrea.
+2. **Prova sulla pedaliera delle funzioni da SmartBox** (tabella sotto), poi correggere ciò che non risponde
+   (`12 25` e `12 10` hanno il formato della risposta non catturato).
 3. Ogni correzione al frontend va poi riportata nel desktop con `node tools/sync-web.mjs` (dal repo desktop).
 
 ## Prove in attesa sulla pedaliera
@@ -33,6 +38,13 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
 | Cosa | Come provarla | Stato |
 |---|---|---|
 | Attesa dell'ACK durante il flash (dal 2026-10-18) | Scrivere un Clone e un IR via USB e via BLE, la scrittura deve finire senza errori | [P] |
+| Riconoscimento del firmware | Alla connessione, accanto al nome: "CherryPi" o la versione (Fase 2) | [P] |
+| Sincronizzazione dal vivo | Manopole, blocchi, modello, SAVE sulla pedaliera: il sito segue (Fase 3) | [P] |
+| Copia dei Clone (`12 25`) | Catture e memoria → freccia in giù: `.clo` da 2.696 byte, ricaricato suona uguale (Fase 4) | [?] |
+| Copia preset / ripristino fabbrica | Copiare U03 su U50; da F05 ripristinare U05 (Fase 5) | [P] |
+| Looper e comandi (CC) | Ogni pulsante della finestra, USB e BLE (Fase 6) | [P] |
+| Impostazioni della pedaliera (`12 10`) | Valori uguali ai menu; cambio dal menu → la finestra si aggiorna (Fase 7) | [P] |
+| Preset casuale | A volume basso, più volte, poi Annulla (Fase 8) | [P] |
 | Finestra Firmware CherryPi | Menu Altro → Firmware CherryPi, cambiare un valore per sezione e verificarlo sulla pedaliera | [P] |
 
 ## Come ripartire

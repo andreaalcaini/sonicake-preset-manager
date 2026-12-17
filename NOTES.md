@@ -112,3 +112,21 @@ Fase 3 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   U05 dopo averlo modificato: deve tornare uguale al preset di fabbrica, via USB e BLE.
 - **Esito:** —
 
+## Fase 6: Looper e comandi via Control Change (2026-12-17)
+
+Fase 4 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q).
+
+- **Fatto:** menu Altro → "Looper e comandi": apri/chiudi looper, registra, play/stop, cancella, volumi del looper,
+  tap tempo con i BPM calcolati, CTRL1/CTRL2, accordatore della pedaliera, pedale d'espressione. Sono CC MIDI standard
+  (`connection.sendControlChange()`), niente SysEx e niente scritture in memoria. Mappa in `docs/PROTOCOL.md` §8e
+  **[P]**; valori di apertura/chiusura e volumi **[?]**. Lasciati fuori: BPM via CC 68/69 (pagine non chiare) e
+  invio del BPM dalla scaletta (`11 42`, non catturato).
+- **Verificato:** `test/engine/remote-cc.test.mjs` 4/4 (USB `B0 cc vv`, BLE `80 80 B0 cc vv`, valori limitati,
+  nessun frame SysEx, tap tempo); `test:ui` 44/44 con la nuova prova desktop e smartphone (CC inviati, pulsanti
+  da 44 px, nessuno scroll orizzontale). `npm test` 136/136, build OK.
+- **Da provare sulla pedaliera:** aprire "Looper e comandi" via USB e via BLE e provare ogni pulsante: il looper deve
+  aprirsi, registrare, fermarsi e cancellare; TAP deve cambiare il tempo del delay; CTRL1/CTRL2 come i footswitch;
+  "Accordatore" deve aprire e chiudere la pagina; i cursori volume e espressione devono avere effetto. Annotare quali
+  non rispondono.
+- **Esito:** —
+

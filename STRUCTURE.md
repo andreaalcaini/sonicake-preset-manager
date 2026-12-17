@@ -46,6 +46,7 @@ sonicake-preset-manager/
 │   │   │   ├── PresetDropdown.js   # Menu a tendina della barra preset (desktop): ricerca, Utente/Fabbrica
 │   │   │   ├── UpdateBanner.js     # Barra "aggiornamento disponibile" (non ricarica durante una scrittura)
 │   │   │   ├── CherryPiModal.js    # Finestra "Firmware CherryPi" (menu Altro, solo se la pedaliera ha il CFW)
+│   │   │   ├── RemoteModal.js      # Finestra "Looper e comandi" (menu Altro): looper, tap, CTRL, EXP, accordatore via CC
 │   │   │   ├── ui-feedback.js      # Avvisi (notify), dialog di testo (askText) e conferma (askConfirm)
 │   │   │   ├── PresetPickerDialog.js
 │   │   │   ├── SlotTransferModal.js

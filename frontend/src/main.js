@@ -26,6 +26,7 @@ import { ImportBundleModal } from './components/ImportBundleModal.js';
 import { SetlistModal } from './components/SetlistModal.js';
 import { BackingTrackModal } from './components/BackingTrackModal.js';
 import { CherryPiModal } from './components/CherryPiModal.js';
+import { RemoteModal } from './components/RemoteModal.js';
 import { firmware, firmwareLabel } from './core/firmware.js';
 import { decodePresetBundle } from './utils/bundle-encoder.js';
 import { FEATURES, applyFeatureFlags } from './config/features.js';
@@ -88,6 +89,7 @@ class App {
     const shareModal = new SharePresetModal(document.getElementById('shareModalOverlay'), importBundleModal);
     const cherryPiModal = new CherryPiModal(document.getElementById('cherryPiModalOverlay'));
     this.cherryPiModal = cherryPiModal;
+    const remoteModal = new RemoteModal(document.getElementById('remoteModalOverlay'));
 
     // Store references
     this.signalChain = signalChain;
@@ -269,6 +271,10 @@ class App {
 
     document.getElementById('btnOpenCherryPi')?.addEventListener('click', () => {
       cherryPiModal.open();
+    });
+
+    document.getElementById('btnOpenRemote')?.addEventListener('click', () => {
+      remoteModal.open();
     });
 
     document.getElementById('btnOpenHelp')?.addEventListener('click', () => {

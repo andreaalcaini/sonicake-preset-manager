@@ -520,6 +520,18 @@ export class SonicakeConnection {
   }
 
   /**
+   * Standard MIDI Control Change (stock firmware CC map, EDITOR.md of SmartBox §3.1): USB [Bn cc vv],
+   * BLE [80 80 Bn cc vv] (writeRawBytes adds the BLE-MIDI header).
+   * @returns {Promise<boolean>}
+   */
+  async sendControlChange(cc, value, channel = 0) {
+    const bytes = Uint8Array.from([0xB0 | (channel & 0x0F), cc & 0x7F, Math.max(0, Math.min(127, Math.round(value)))]);
+    const ok = await this.writeRawBytes(bytes);
+    if (ok) this.log(`CC ${bytes[1]} = ${bytes[2]}`, 'sent');
+    return ok;
+  }
+
+  /**
    * Disconnect current active device.
    * `forget: true` (the "Disconnetti" buttons) also stops the automatic reconnect after a
    * reload; page unload and a pedal switched off keep it.

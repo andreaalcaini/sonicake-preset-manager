@@ -81,3 +81,20 @@
 @media (max-width: 639px) {
   .cp-dialog { max-height: 94dvh; border-radius: 16px 16px 0 0; }
 }
+
+/* Looper e comandi (RemoteModal.js): same studio palette, 44 px touch targets */
+.rm-dialog { max-width: 560px; }
+.rm-section { margin-bottom: 14px; }
+.rm-title { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #71717a; }
+.rm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rm-btn {
+  min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 13px; font-weight: 700; color: #e4e4e7;
+  background: #18191e; border: 1px solid #3f3f46; border-radius: 10px;
+}
+.rm-btn:hover { color: #fff; border-color: #ff6600; }
+.rm-btn:active, .rm-btn.active { background: #ff6600; border-color: #ff6600; color: #111; }
+.rm-rec { color: #f87171; }
+.rm-tap { min-width: 96px; font-size: 15px; letter-spacing: 0.1em; }
+.rm-bpm { font-size: 15px; font-weight: 800; color: #10b981; font-variant-numeric: tabular-nums; }
+.rm-sliders { display: grid; gap: 6px; margin: -4px 0 14px; }
+.rm-dialog .cp-param { grid-template-columns: minmax(64px, 11em) minmax(0, 1fr) 3.4em; }

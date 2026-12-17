@@ -53,7 +53,8 @@ export class VirtualPedal {
   constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true } = {}) {
     this.site = site;
     this.cloneReadback = cloneReadback; // answers 12 25 (Clone slot read-back, stock firmware)
-    this.cloneData = [null, null, null, null, null]; // Low Model stored in each Clone slot
+    this.cloneData = [null, null, null, null, null];
+    this.controlChanges = []; // [cc, value] received as standard MIDI Control Change // Low Model stored in each Clone slot
     this.transport = transport;
     this.commitMs = commitMs;
     this.flashAck = flashAck;
@@ -190,6 +191,7 @@ export class VirtualPedal {
     const arrivedAt = performance.now();
     const { P } = this.site;
     if (bytes[0] === 0xC0) return; // optional MIDI Program Change
+    if ((bytes[0] & 0xF0) === 0xB0) { this.controlChanges.push([bytes[1], bytes[2]]); return; } // standard MIDI CC
     this.rawFrames.push(Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase());
     if (bytes[0] !== 0xF0 || bytes[bytes.length - 1] !== 0xF7) { this.errors.push('frame senza F0/F7'); return; }
     const n = bytes.slice(1, -1);

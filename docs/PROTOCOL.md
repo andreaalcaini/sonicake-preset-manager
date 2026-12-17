@@ -180,6 +180,23 @@ lettura: non scrive nulla sulla pedaliera.
   il sito copia il preset di fabbrica con l'export / import catturato (§5): `presetEngine.duplicatePresetOnPedal()`
   (anche la copia tra preset usa questa strada invece di `11 4B`).
 
+## 8e. Control Change standard [P]
+
+Mappa CC del firmware originale V1.0.6 (EDITOR.md di SmartBox §3.1, tabella dei tasti del firmware). Messaggi MIDI
+normali, non SysEx: USB `B0 cc vv`, BLE `80 80 B0 cc vv` (`connection.sendControlChange()`). Usati dalla finestra
+"Looper e comandi" (`RemoteModal.js`):
+
+| CC | Azione | Valore inviato |
+|---|---|---|
+| 58 / 59 | Pagina accordatore / looper on-off | 127 apre, 0 chiude **[?]** |
+| 60 / 62 / 64 | Looper: registra / play-stop / cancella | 127 |
+| 65 / 66 | Looper: volume registrazione / riproduzione | 0-100 **[?]** |
+| 70 | Tap tempo (la pedaliera calcola 60000 / intervallo) | 127 |
+| 71 / 72 | CTRL1 / CTRL2 | 127 |
+| 11 | Pedale d'espressione | 0-100 |
+
+Non usati: 1 (preset), 6 (volume master: mai toccato), 7, 22-25, 29, 43-51, 67-69, 92-95.
+
 ## 9. Firmware custom CherryPi (EML CFW) [P]
 
 Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.

@@ -131,6 +131,10 @@ function fakeHardware() {
       }
     };
   }
+  // Standard MIDI Control Change (Looper e comandi) is recorded, never answered
+  window.__cc = [];
+  const sysexSend = output.send;
+  output.send = (data) => { if ((data[0] & 0xF0) === 0xB0) { window.__cc.push(Array.from(data)); return; } sysexSend.call(output, data); };
   navigator.requestMIDIAccess = async () => {
     window.__calls.midiAccess++;
     return { inputs: new Map([['i', input]]), outputs: new Map([['o', output]]) };
@@ -641,6 +645,48 @@ describe('firmware CherryPi', () => {
       assert.equal(macro, 'Gain', 'nome del parametro dal catalogo del firmware');
       assert.equal(errors.length, before, errors.at(-1));
       await page.evaluate(() => document.getElementById('cherryPiModalOverlay').classList.remove('active'));
+      await page.evaluate(() => document.getElementById('disconnectBtn').click());
+      await load({}, null);
+    });
+  }
+});
+
+describe('looper e comandi', () => {
+  for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smartphone', width: 390, height: 844, isMobile: true, hasTouch: true }]) {
+    it(`${vp.label}: si apre con la pedaliera, manda i CC, niente scroll orizzontale`, async () => {
+      await page.setViewport({ ...vp, deviceScaleFactor: 1 });
+      await page.evaluate(() => sessionStorage.setItem('fakeFlags', JSON.stringify({ midiPermission: 'granted' })));
+      await load({ midiPermission: 'granted' }, null);
+      await page.click('#connectUsbBtn');
+      await page.waitForFunction(() => window.app?.presetEngine && document.getElementById('disconnectBtn') && !document.getElementById('disconnectBtn').classList.contains('hidden'), { timeout: 45000 }).catch(() => {});
+      await sleep(1500);
+      const before = errors.length;
+      const r = await page.evaluate(async () => {
+        document.getElementById('btnOpenRemote').click();
+        await new Promise(r => setTimeout(r, 200));
+        const overlay = document.getElementById('remoteModalOverlay');
+        const buttons = [...overlay.querySelectorAll('.rm-btn')];
+        const tap = overlay.querySelector('.rm-tap');
+        tap.click(); await new Promise(r => setTimeout(r, 300)); tap.click();
+        await new Promise(r => setTimeout(r, 100));
+        const small = buttons.filter(b => b.getBoundingClientRect().height < 44).length;
+        const body = overlay.querySelector('.cp-body');
+        return {
+          open: overlay.classList.contains('active'),
+          cc: window.__cc.slice(),
+          bpm: overlay.querySelector('.rm-bpm').textContent,
+          small,
+          overflow: Math.max(document.documentElement.scrollWidth - innerWidth, body.scrollWidth - body.clientWidth)
+        };
+      });
+      if (process.env.REMOTE_SHOTS) await page.screenshot({ path: `${process.env.REMOTE_SHOTS}/${vp.label}-remote.png` });
+      assert.equal(r.open, true);
+      assert.deepEqual(r.cc.slice(-2), [[0xB0, 70, 127], [0xB0, 70, 127]]);
+      assert.match(r.bpm, /^\d+ BPM$/);
+      assert.equal(r.small, 0, 'pulsanti alti almeno 44 px');
+      assert.ok(r.overflow <= 0, `${r.overflow}px di scroll orizzontale`);
+      assert.equal(errors.length, before, errors.at(-1));
+      await page.evaluate(() => document.getElementById('remoteModalOverlay').classList.remove('active'));
       await page.evaluate(() => document.getElementById('disconnectBtn').click());
       await load({}, null);
     });

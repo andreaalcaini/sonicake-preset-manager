@@ -95,6 +95,7 @@ class App {
     this.presetList = presetList;
     this.tone3000Modal = tone3000Modal;
     this.presetEngine = presetEngine; // (debug console and interface tests)
+    this.firmware = firmware; // firmware found on the pedal (desktop app status, interface tests)
     this.drumModal = drumModal;
     this.tunerModal = tunerModal;
     this.saveModal = saveModal;

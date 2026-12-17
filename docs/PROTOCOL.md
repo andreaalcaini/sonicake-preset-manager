@@ -170,6 +170,16 @@ lettura: non scrive nulla sulla pedaliera.
   `presetEngine.readCloneSlot()`. La copia si salva come `.clo` da 2.696 byte e si riscrive con il normale
   caricamento `.nam / .clo`.
 
+## 8d. Comandi che il sito non invia mai [C nel codice]
+
+`connection.js` rifiuta il primo frame di qualsiasi messaggio `11 6F`, `11 1F` o `11 46` (`FORBIDDEN_WRITES`,
+`refuseForbidden()`), sia via USB sia via BLE:
+
+- `11 6F`: porta la pedaliera in modalità aggiornamento (EDITOR.md di SmartBox §2.4);
+- `11 1F` / `11 46`: riportano un preset utente a quello di fabbrica **[P]**, mai catturati. Per lo stesso risultato
+  il sito copia il preset di fabbrica con l'export / import catturato (§5): `presetEngine.duplicatePresetOnPedal()`
+  (anche la copia tra preset usa questa strada invece di `11 4B`).
+
 ## 9. Firmware custom CherryPi (EML CFW) [P]
 
 Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.

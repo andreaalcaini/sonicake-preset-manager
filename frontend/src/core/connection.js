@@ -3,6 +3,9 @@
  * Supports Web MIDI (USB) and Web Bluetooth (BLE) with unified SysEx transport.
  */
 
+/** Writes never sent to the pedal (see refuseForbidden) */
+export const FORBIDDEN_WRITES = [0x6F, 0x1F, 0x46];
+
 export class SonicakeConnection {
   constructor() {
     this.connectionType = null; // 'usb', 'ble', or null
@@ -417,6 +420,26 @@ export class SonicakeConnection {
   }
 
   /**
+   * Commands the site must never send (EDITOR.md of SmartBox §2.4): 11 6F puts the pedal in update mode,
+   * 11 1F / 11 46 reset a user preset from factory (not captured: the site copies with 12 4F / 11 4F instead).
+   * Checked on the first frame of a message, after the optional BLE 80 80 prefix.
+   * @returns {boolean} true when the frame was refused
+   */
+  refuseForbidden(bytes) {
+    const f = bytes[0] === 0x80 && bytes[1] === 0x80 ? bytes.subarray(2) : bytes;
+    if (f.length < 13 || f[0] !== 0xF0) return false;
+    const idx = (f[5] << 4) | f[6];
+    if (idx !== 0) return false;
+    const p0 = (f[9] << 4) | f[10];
+    const p1 = (f[11] << 4) | f[12];
+    if (p0 === 0x11 && FORBIDDEN_WRITES.includes(p1)) {
+      this.log(`Comando 11 ${p1.toString(16).toUpperCase()} bloccato: il sito non lo invia mai alla pedaliera.`, 'error');
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * Send a SysEx hex command string to the pedal
    * @param {string} commandString Hex string, with or without 8080 prefix
    */
@@ -430,6 +453,7 @@ export class SonicakeConnection {
       const cleanHex = commandString.replace(/\s+/g, '');
       const hexBytes = cleanHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16));
       const commandBytes = new Uint8Array(hexBytes);
+      if (this.refuseForbidden(commandBytes)) return false;
 
       if (this.connectionType === 'usb' && this.midiOutput) {
         // For USB MIDI, strip the 8080 prefix if present
@@ -467,6 +491,7 @@ export class SonicakeConnection {
    */
   async writeRawBytes(bytes) {
     if (!this.isConnected) return false;
+    if (this.refuseForbidden(bytes)) return false;
 
     try {
       if (this.connectionType === 'usb' && this.midiOutput) {

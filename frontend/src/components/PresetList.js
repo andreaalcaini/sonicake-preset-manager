@@ -168,6 +168,9 @@ export class PresetList {
                 <button class="btn-swap-preset p-1 text-zinc-500 hover:text-white rounded hover:bg-zinc-700/60 transition" data-slot="${item.slot}" title="Scambia posizione (Swap)">
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
                 </button>
+                <button class="btn-duplicate-preset p-1 text-zinc-500 hover:text-white rounded hover:bg-zinc-700/60 transition" data-slot="${item.slot}" title="${item.slot > 50 ? 'Copia nella pedaliera su un preset utente (ripristino dalla fabbrica)' : 'Copia nella pedaliera su un altro preset'}">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12"/><path d="m12 6 6 6-6 6"/><path d="M20 4v16"/></svg>
+                </button>
                 <button class="btn-copy-preset p-1 text-zinc-500 hover:text-white rounded hover:bg-zinc-700/60 transition" data-slot="${item.slot}" title="Copia preset">
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 </button>
@@ -282,6 +285,36 @@ export class PresetList {
     }
   }
 
+  async runDuplicate(slot) {
+    if (!connection.isConnected) {
+      notify('Collega prima la pedaliera via USB o Bluetooth.', 'warning');
+      return;
+    }
+    const code = presetEngine.getSlotCode(slot);
+    const fromFactory = slot > 50;
+    const target = await pickPreset({
+      title: fromFactory ? 'Ripristina dalla fabbrica' : 'Copia su un altro preset',
+      source: { label: 'Copia', code, name: presetEngine.presetList[slot - 1].name },
+      excludeSlot: slot,
+      initialSlot: fromFactory ? slot - 50 : null,
+      confirmLabel: 'Sovrascrivi',
+      summary: (t) => presetPairHtml(slot, t, '→'),
+      note: 'Il preset scelto viene sostituito per intero; la versione precedente resta salvata in questo browser.'
+    });
+    if (!target) return;
+    const targetCode = presetEngine.getSlotCode(target);
+    const { setProgress, remove } = this.showProgressToast(`Copia ${code} → ${targetCode}`);
+    try {
+      await presetEngine.duplicatePresetOnPedal(slot, target, setProgress);
+      setProgress('Copia completata', 100);
+      setTimeout(remove, 2000);
+    } catch (err) {
+      console.error('Preset copy failed:', err);
+      remove();
+      notify(`Copia non riuscita: ${err.message}`, 'error');
+    }
+  }
+
   attachEventListeners() {
     // Mobile close drawer button
     const btnCloseMobile = this.container.querySelector('#btnClosePresetsMobile');
@@ -344,6 +377,14 @@ export class PresetList {
         e.stopPropagation();
         const slot = parseInt(btn.dataset.slot, 10);
         this.runSwap(slot);
+      });
+    });
+
+    // Copy a preset over another one on the pedal (also restore from factory)
+    this.container.querySelectorAll('.btn-duplicate-preset').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.runDuplicate(parseInt(btn.dataset.slot, 10));
       });
     });
 

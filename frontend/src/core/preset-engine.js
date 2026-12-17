@@ -2074,6 +2074,54 @@ export class PresetEngine {
     connection.log(`Preset ${codeA} e ${codeB} scambiati sulla pedaliera.`, 'success');
   }
 
+  /**
+   * Copy a preset (user or factory, 1-100) over a user preset (1-50) on the pedal, byte for byte, with the
+   * captured export / import (12 4F / 11 4F). Also "restore from factory": source F05 -> U05.
+   * The native 11 4B (copy) and 11 1F (reset) are not used: not captured, and blocked by connection.js.
+   * The overwritten preset is kept in localStorage (sonicake_last_copy_backup) and put back if the write fails.
+   */
+  async duplicatePresetOnPedal(srcSlot, dstSlot, onProgress = () => {}) {
+    if (!(Number.isInteger(srcSlot) && srcSlot >= 1 && srcSlot <= 100)) throw new Error('Preset di origine non valido.');
+    if (!(Number.isInteger(dstSlot) && dstSlot >= 1 && dstSlot <= 50)) throw new Error('Si può scrivere solo nei preset utente (U01-U50).');
+    if (srcSlot === dstSlot) return;
+    if (!connection.isConnected) throw new Error('Pedaliera non connessa.');
+
+    const srcCode = this.getSlotCode(srcSlot);
+    const dstCode = this.getSlotCode(dstSlot);
+    this.rawTransferActive = true;
+    let original = null;
+    try {
+      onProgress(`Lettura ${srcCode}...`, 0);
+      const data = await this.exportPresetRaw(srcSlot);
+      onProgress(`Copia di sicurezza di ${dstCode}...`, 15);
+      original = await this.exportPresetRaw(dstSlot);
+      try {
+        localStorage.setItem('sonicake_last_copy_backup', JSON.stringify({
+          time: new Date().toISOString(), src: srcSlot, dst: dstSlot, data: Array.from(original)
+        }));
+      } catch (_) {}
+      await this.importPresetRaw(dstSlot, data, (i, n) => onProgress(`Scrittura ${dstCode}...`, 30 + Math.round((i / n) * 70)));
+    } catch (err) {
+      if (original) {
+        try {
+          await this.importPresetRaw(dstSlot, original);
+          err.message += ` ${dstCode} è stato ripristinato com'era.`;
+        } catch (_) {
+          err.message += ` Attenzione: ripristino di ${dstCode} non riuscito (copia salvata nel browser).`;
+        }
+      }
+      throw err;
+    } finally {
+      this.rawTransferActive = false;
+    }
+
+    this.presetCache.delete(dstSlot);
+    onProgress('Aggiornamento elenco...', 100);
+    await this.syncPresetNames();
+    if (this.currentSlot === dstSlot) await this.selectPreset(dstSlot);
+    connection.log(`Preset ${srcCode} copiato in ${dstCode} sulla pedaliera.`, 'success');
+  }
+
   // --- Utilities ---
 
   markDirty() {

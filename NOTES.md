@@ -94,3 +94,21 @@ Fase 2 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   risposta sono diversi.
 - **Esito:** —
 
+## Fase 5: copia dei preset e comandi vietati (2026-12-17)
+
+Fase 3 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q).
+
+- **Fatto:** pulsante "Copia nella pedaliera" (freccia verso la barra) su ogni preset: sceglie un preset utente da
+  sostituire e lo sovrascrive byte per byte con export / import (`12 4F` / `11 4F`, già **[C]**). Da un preset di
+  fabbrica propone lo stesso numero utente (F05 → U05) = ripristino dalla fabbrica. Prima di scrivere legge il preset
+  che verrà sostituito, lo salva nel browser (`sonicake_last_copy_backup`) e lo rimette se la scrittura fallisce.
+  Scelta: niente `11 4B` (copia) e `11 1F` (reset) nativi, mai catturati; `11 6F`, `11 1F`, `11 46` ora sono
+  bloccati in `connection.js`. Il nome Bluetooth (`11 31`) resta fuori: tocca il database Bluetooth e serve prima
+  una cattura.
+- **Verificato:** `test/engine/preset-copy.test.mjs` 9/9 (USB e BLE): copia identica, solo scritture `11 4F`,
+  comandi vietati mai trasmessi, nessuna voce della libreria comandi bloccata. `npm test` 132/132, build OK,
+  `test:ui` 42/42.
+- **Da provare sulla pedaliera:** copiare U03 su un preset di prova (es. U50) e confrontarli; poi da F05 ripristinare
+  U05 dopo averlo modificato: deve tornare uguale al preset di fabbrica, via USB e BLE.
+- **Esito:** —
+

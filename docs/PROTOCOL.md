@@ -156,6 +156,20 @@ Quando qualcosa cambia sulla pedaliera stessa, lei invia un messaggio senza che 
 
 Il sito ridisegna al massimo ogni 30 ms e non invia nulla in risposta.
 
+## 8c. Rilettura di uno slot Clone [P]
+
+Firmware originale (EDITOR.md di SmartBox, §2.3: gestore `0x62f4c`, lettura a blocchi dal DSP `0x7004`). Solo
+lettura: non scrive nulla sulla pedaliera.
+
+- Richiesta: `12 25 <slot u32 LE>`, slot 0-4 **[?]** (la disposizione dell'argomento non è catturata: si usa la
+  stessa di `12 4F`).
+- Risposta: `12 25` + 2.768 byte (0xAD2 in totale, la stessa misura del payload di scrittura `11 25`), circa 146
+  frame. Si legge con lo schema della scrittura **[P]**: slot a 6, nome a 10, Low Model a 74. Il Low Model si cerca
+  con la firma `VTSI` e si controlla (dimensione 2.696, CRC16): se non torna, la copia viene rifiutata.
+- Funzioni: `buildCloneReadRequest()`, `parseCloneReadback()`, `checkLowModel()` (`protocol.js`),
+  `presetEngine.readCloneSlot()`. La copia si salva come `.clo` da 2.696 byte e si riscrive con il normale
+  caricamento `.nam / .clo`.
+
 ## 9. Firmware custom CherryPi (EML CFW) [P]
 
 Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.

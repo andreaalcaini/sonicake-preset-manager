@@ -410,6 +410,10 @@ export class Tone3000Modal {
                       <button class="btn-slot-rename p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors" data-type="amp" data-slot="${i}" title="Rinomina questo slot">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                       </button>
+                      ${connection.isConnected ? `
+                      <button class="btn-slot-backup p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors" data-slot="${i}" title="Salva una copia della cattura (.clo) letta dalla pedaliera" aria-label="Salva una copia">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      </button>` : ''}
                     </div>
                   </div>
                 </div>
@@ -1319,6 +1323,33 @@ export class Tone3000Modal {
           notify(`Rinomina non riuscita: ${err.message}`, 'error');
         }
         this.render();
+      });
+    });
+
+    // Memory Tab: Clone backup (12 25 read-back -> .clo file, written back with the .nam / .clo button)
+    this.overlay.querySelectorAll('.btn-slot-backup').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const slot = parseInt(btn.dataset.slot, 10);
+        btn.disabled = true;
+        btn.classList.add('animate-pulse');
+        try {
+          const { name, lowModel } = await presetEngine.readCloneSlot(slot);
+          const fileName = `Clone${slot + 1}-${(name || 'Clone').replace(/[\\/:*?"<>|]/g, '_')}.clo`;
+          const url = URL.createObjectURL(new Blob([lowModel], { type: 'application/octet-stream' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          notify(`Copia di Clone ${slot + 1} salvata (${fileName}). Per ripristinarla caricala con ".nam / .clo".`, 'success');
+        } catch (err) {
+          notify(`Copia di Clone ${slot + 1} non riuscita: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('animate-pulse');
+        }
       });
     });
 

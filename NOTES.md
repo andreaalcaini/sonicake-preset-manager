@@ -76,3 +76,21 @@ Fase 1 del piano funzioni da SmartBox.
   modello), tap tempo (log "BPM …"), modificare e poi SAVE (asterisco che compare e sparisce, nome giusto). Se un
   messaggio non viene capito, il log "Ricevuto: 12 xx …" mostra i byte da mandarmi.
 - **Esito:** —
+
+## Fase 4: copia dei Clone dalla pedaliera (2026-12-17)
+
+Fase 2 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q).
+
+- **Fatto:** pulsante "Salva una copia" (freccia in giù) accanto a ogni slot Clone nel Memory Manager, visibile con la
+  pedaliera connessa. Chiede `12 25 <slot>`, controlla il Low Model (firma, dimensione, CRC16) e scarica
+  `CloneN-nome.clo` (2.696 byte); per ripristinarlo si carica il file con ".nam / .clo". Solo lettura. Formato in
+  `docs/PROTOCOL.md` §8c, **[P]** per la risposta e **[?]** per l'argomento della richiesta.
+- **Verificato:** `test/engine/clone-backup.test.mjs` 12/12 (USB e BLE): una cattura scritta si rilegge identica
+  byte per byte, alla pedaliera arriva solo la richiesta, slot vuoto e firmware muto danno un errore chiaro. `npm
+  test` 123/123, build OK, `test:ui` 42/42.
+- **Da provare sulla pedaliera:** Catture e memoria → slot Clone pieno → freccia in giù, via USB e via BLE. Deve
+  scaricare un `.clo` da 2.696 byte; ricaricandolo in uno slot libero il suono deve essere identico all'originale. Se
+  compare "Nessuna risposta" o "Cattura non trovata", annotare l'errore: vuol dire che l'argomento o lo schema della
+  risposta sono diversi.
+- **Esito:** —
+

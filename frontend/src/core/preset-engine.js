@@ -22,6 +22,8 @@ import {
   buildIRPayload,
   buildClonePayload,
   buildSlotRenamePayload,
+  buildCloneReadRequest,
+  parseCloneReadback,
   decodePresetStateAndOrder,
   decodeSelectedEffects,
   decodeParameterValues,
@@ -1822,6 +1824,33 @@ export class PresetEngine {
       return confirmed;
     } finally {
       this.pedalWrites--;
+    }
+  }
+
+  /**
+   * Read a Clone AMP slot back from the pedal (12 25, stock firmware): the 2,696-byte Low Model stored in the
+   * slot, ready to be saved as .clo and written again later. Read only: nothing is written to the pedal.
+   * @param {number} slotIndex 0 to 4
+   * @returns {Promise<{ name: string, lowModel: Uint8Array }>}
+   */
+  async readCloneSlot(slotIndex, timeoutMs = 8000) {
+    if (!connection.isConnected) throw new Error('Pedaliera non connessa.');
+    if (slotIndex < 0 || slotIndex > 4) throw new Error('Indice slot Clone non valido (deve essere tra 1 e 5).');
+    if (this.isBusyWithPedal()) throw new Error('La pedaliera sta già scrivendo: riprova tra poco.');
+    this.rawTransferActive = true;
+    try {
+      // About 146 frames: they arrive reassembled by connection.js (USB and BLE)
+      const pending = this.waitForFrame((f) => (
+        f.payload.length >= 2698 && f.payload[0] === 0x12 && f.payload[1] === 0x25 ? f.payload : null
+      ), timeoutMs, `lettura Clone ${slotIndex + 1}`);
+      await connection.writeRawBytes(buildStreamingFlashPackets(buildCloneReadRequest(slotIndex))[0]);
+      const data = await pending;
+      const result = parseCloneReadback(data);
+      if (!result.name) result.name = (this.cloneSlotNames?.[slotIndex] || `Clone ${slotIndex + 1}`).trim();
+      connection.log(`Clone ${slotIndex + 1} letto dalla pedaliera ("${result.name}", ${data.length} byte).`, 'success');
+      return result;
+    } finally {
+      this.rawTransferActive = false;
     }
   }
 

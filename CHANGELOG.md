@@ -9,6 +9,7 @@ rilasciato" in una sezione nuova, crea il tag `vX.Y.Z` e fai push del tag.
 
 ## Non ancora rilasciato
 
+- Copia dei Clone: il Memory Manager legge la cattura di uno slot Clone dalla pedaliera e la salva come file `.clo`, da ricaricare quando serve.
 - Sincronizzazione dal vivo: manopole, accensione dei blocchi, cambio di modello o catena, volume, tap tempo e SAVE fatti sulla pedaliera compaiono subito nel sito; l'asterisco "non salvato" segue lo stato vero della pedaliera.
 - Riconoscimento del firmware alla connessione: originale con la versione, CherryPi o CFW 0.5, mostrato accanto al nome della pedaliera. Con il CFW 0.5 le funzioni CherryPi restano spente.
 - Documenti di lavoro: `HANDOFF.md`, `NOTES.md`, `CHANGELOG.md`, etichette di certezza in `docs/PROTOCOL.md`.

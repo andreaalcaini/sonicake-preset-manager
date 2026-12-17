@@ -1136,3 +1136,54 @@ export function decodePedalPush(p) {
     default: return null;
   }
 }
+
+/**
+ * Clone slot read-back (stock firmware, EDITOR.md of SmartBox §2.3, handler 0x62f4c):
+ *   request  12 25 <slot u32 LE>                   slot 0-4 [?] (argument layout not captured: same as 12 4F)
+ *   reply    12 25 + 2,768 bytes = 0xAD2 in total  [P] same size as the 11 25 write payload, so read here with
+ *            the same layout: slot at 6, name at 10 (ASCII, zero padded), Low Model at 74.
+ * The Low Model is found by its 'VTSI' magic, so a different header length still parses.
+ */
+export const CLONE_READBACK_SIZE = 2770;
+
+export function buildCloneReadRequest(slotIndex) {
+  const slot = Math.max(0, Math.min(4, slotIndex | 0));
+  return new Uint8Array([0x12, 0x25, slot, 0, 0, 0]);
+}
+
+/**
+ * Check a 2,696-byte Low Model: magic 'VTSI', size 2696 at 0x04, CRC16 from offset 12 stored at 0x08.
+ * @returns {string|null} null when valid, otherwise the reason
+ */
+export function checkLowModel(low) {
+  if (!low || low.length !== 2696) return `dimensione ${low ? low.length : 0} invece di 2696 byte`;
+  if (low[0] !== 0x56 || low[1] !== 0x54 || low[2] !== 0x53 || low[3] !== 0x49) return 'intestazione VTSI assente';
+  const size = low[4] | (low[5] << 8) | (low[6] << 16) | (low[7] << 24);
+  if (size !== 2696) return `dimensione dichiarata ${size}`;
+  const crc = calculateSonicakeCRC16(low.subarray(12));
+  if ((low[8] | (low[9] << 8)) !== crc) return 'CRC16 errato';
+  return null;
+}
+
+/**
+ * Decode the 12 25 reply.
+ * @param {Uint8Array|number[]} p whole payload starting with 12 25
+ * @returns {{ name: string, lowModel: Uint8Array }}
+ */
+export function parseCloneReadback(p) {
+  const bytes = p instanceof Uint8Array ? p : Uint8Array.from(p);
+  if (bytes.length < 2 || bytes[0] !== 0x12 || bytes[1] !== 0x25) throw new Error('Risposta non riconosciuta.');
+  let at = -1;
+  for (let i = 2; i + 2696 <= bytes.length; i++) {
+    if (bytes[i] === 0x56 && bytes[i + 1] === 0x54 && bytes[i + 2] === 0x53 && bytes[i + 3] === 0x49) { at = i; break; }
+  }
+  if (at < 0) throw new Error(`Cattura non trovata nella risposta (${bytes.length} byte): slot vuoto?`);
+  const lowModel = bytes.slice(at, at + 2696);
+  const problem = checkLowModel(lowModel);
+  if (problem) throw new Error(`Cattura letta non valida: ${problem}.`);
+  let name = '';
+  if (at >= 42) {
+    for (let i = 10; i < 42 && bytes[i] >= 0x20 && bytes[i] <= 0x7E; i++) name += String.fromCharCode(bytes[i]);
+  }
+  return { name: name.trim(), lowModel };
+}

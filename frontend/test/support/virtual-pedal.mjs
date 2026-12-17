@@ -50,8 +50,10 @@ export class VirtualPedal {
    * @param {number} [options.commitMs]  time the pedal needs to commit a flashed slot
    * @param {'all'|'none'|number} [options.flashAck]  ACK every flash packet, none, or only the first N
    */
-  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01] } = {}) {
+  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true } = {}) {
     this.site = site;
+    this.cloneReadback = cloneReadback; // answers 12 25 (Clone slot read-back, stock firmware)
+    this.cloneData = [null, null, null, null, null]; // Low Model stored in each Clone slot
     this.transport = transport;
     this.commitMs = commitMs;
     this.flashAck = flashAck;
@@ -154,6 +156,25 @@ export class VirtualPedal {
     }
   }
 
+  /** 12 25 reply [P]: same layout as the 11 25 write payload (2,770 bytes), zeros when the slot is empty */
+  cloneReadbackPayload(slot) {
+    this.commitIfDue();
+    const out = new Uint8Array(2770);
+    out.set([0x12, 0x25, 0, 0, 0, 0, slot]);
+    const entry = this.clone[slot];
+    if (!entry || !entry.used) return out;
+    if (!this.cloneData[slot]) {
+      // Slots filled before the test: a synthetic model with a valid header
+      const clo = new Uint8Array(8840);
+      clo.set([0x56, 0x54, 0x53, 0x49]);
+      for (let k = 12; k < clo.length; k++) clo[k] = (slot * 31 + k * 7) & 0xFF;
+      this.cloneData[slot] = this.site.P.convertCLOToLowModel(clo);
+    }
+    out.set(enc(entry.name, 16), 10);
+    out.set(this.cloneData[slot], 74);
+    return out;
+  }
+
   slotNamesPayload(kind) {
     this.commitIfDue();
     const list = kind === 'clone' ? this.clone : this.ir;
@@ -216,6 +237,7 @@ export class VirtualPedal {
       if (this.cfw05 && p[1] >= 0x3B && p[1] <= 0x3E) { this.errors.push(`lettura CherryPi 12 ${p[1].toString(16)} inviata al CFW 0.5`); return; }
       if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3F) return this.cfwRead(p);
       if (p[1] === 0x24) return this.respond(this.slotNamesPayload('clone'));
+      if (p[1] === 0x25) return this.cloneReadback ? this.respond(this.cloneReadbackPayload(p[2])) : undefined;
       if (p[1] === 0x20) return this.respond(this.slotNamesPayload('ir'));
       if (p[1] === 0x40) {
         const out = new Uint8Array(2002);
@@ -251,6 +273,7 @@ export class VirtualPedal {
       const kind = data[1] === 0x25 ? 'clone' : 'ir';
       this.flashes.push({ kind, slot: data[6], len: data.length, total, data });
       this.pendingCommit = { kind, slot: data[6], name: ascii(data.subarray(10, 26)) };
+      if (kind === 'clone') this.cloneData[data[6]] = data.slice(74, 74 + 2696);
       this.committingUntil = Date.now() + this.commitMs;
     } else if (data[0] === 0x11 && (data[1] === 0x26 || data[1] === 0x22) && data.length === 22) {
       // Native slot rename (captured from Sonicake Manager): only the name changes, immediately

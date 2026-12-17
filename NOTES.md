@@ -42,3 +42,19 @@ Riassunto di tutto il lavoro precedente a questo diario.
   - attesa dell'ACK durante il flash, via USB e via BLE **[P]**;
   - finestra Firmware CherryPi, una modifica per sezione **[P]**.
 - **Esito:** —
+
+## Fase 2: riconoscimento del firmware (2026-12-17)
+
+Fase 0 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVyVxkaNLo8q).
+
+- **Fatto:** `frontend/src/core/firmware.js`: alla connessione `12 1A` (versione base), `12 2A` (solo CFW 0.5),
+  `12 3E` (solo CherryPi, chiesto solo se `12 2A` tace). Risultato accanto al nome della connessione (tooltip con
+  l'etichetta completa) e nel log. Con il CFW 0.5 `cherryPi.block()` impedisce ogni lettura e scrittura `3B`-`3E`.
+  Formati dalle note SmartBox (`EDITOR.md` §2.3, `CFW05_HOOKS.md`), riscritti da zero. `docs/PROTOCOL.md` §8.
+- **Verificato:** `frontend/test/engine/firmware.test.mjs`, 13 test: decoder, etichette; pedaliera virtuale con
+  profili originale / CherryPi / CFW 0.5 / muta, su USB e BLE; con il CFW 0.5 nessun comando `3B`-`3F` arriva alla
+  pedaliera. Formato di `12 1A` e `12 2A` **[P]** (nessuna cattura).
+- **Da provare sulla pedaliera:** collegare via USB e poi via BLE. Accanto al nome deve comparire "CherryPi" e il
+  tooltip "CherryPi (base V1.0.6)"; nel log "Firmware della pedaliera: …". Se compare "Firmware sconosciuto" o
+  una versione strana, copiare dal log la risposta `12 1A`.
+- **Esito:** —

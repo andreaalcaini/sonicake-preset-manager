@@ -50,7 +50,7 @@ export class VirtualPedal {
    * @param {number} [options.commitMs]  time the pedal needs to commit a flashed slot
    * @param {'all'|'none'|number} [options.flashAck]  ACK every flash packet, none, or only the first N
    */
-  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false } = {}) {
+  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01] } = {}) {
     this.site = site;
     this.transport = transport;
     this.commitMs = commitMs;
@@ -83,6 +83,10 @@ export class VirtualPedal {
     this.minGap = Infinity;
     // CherryPi custom firmware (EML CFW 0.37): answers 12 3B-3F and checks 11 3B-3E like the pedal
     this.cfw = cfw;
+    // Other custom firmware (CFW 0.5): answers 12 2A, uses 3B/3C with another meaning
+    this.cfw05 = cfw05;
+    // Base firmware version answered to 12 1A (u32 LE, V1.0.6); null = no answer
+    this.version = version;
     this.cfwWrites = [];
     this.macros = [255, 255, 255, 255, 255, 255, 255, 255, ...Array(4).fill([0, 60, 10, 40, 0, 100]).flat()];
     this.stomps = [0b100, 0b10000000]; // DRV on the left switch, DLY on the right one
@@ -191,6 +195,13 @@ export class VirtualPedal {
     const busy = Date.now() < this.committingUntil;
     this.commands.push({ p, busy });
     if (p[0] === 0x12) {
+      if (p[1] === 0x1A) return this.version ? this.respond(Uint8Array.from([0x12, 0x1A, ...this.version])) : undefined;
+      if (p[1] === 0x2A) {
+        if (!this.cfw05) return;
+        const out = [0x12, 0x2A, ...'SB-CFW0.5'.split('').map(c => c.charCodeAt(0)), 0, 0x07, 0, 0, 0, 0x01, 0x00, 0x10, 0x00];
+        return this.respond(Uint8Array.from(out));
+      }
+      if (this.cfw05 && p[1] >= 0x3B && p[1] <= 0x3E) { this.errors.push(`lettura CherryPi 12 ${p[1].toString(16)} inviata al CFW 0.5`); return; }
       if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3F) return this.cfwRead(p);
       if (p[1] === 0x24) return this.respond(this.slotNamesPayload('clone'));
       if (p[1] === 0x20) return this.respond(this.slotNamesPayload('ir'));
@@ -216,6 +227,7 @@ export class VirtualPedal {
       if (p[1] === 0x49 && p[2] === 0x09 && !busy) this.ampMode = p[6];
       if (p[1] === 0x47 && p[2] === 0x09 && !busy) { this.activeClone = p[10]; this.respond(Uint8Array.from([0x12, 0x45, 0x01])); }
       if (p[1] === 0x4A) this.presets[p[2]].name = ascii(Uint8Array.from(p.slice(6, 16)));
+      if (this.cfw05 && p[1] >= 0x3B && p[1] <= 0x3E) this.errors.push(`scrittura CherryPi 11 ${p[1].toString(16)} inviata al CFW 0.5`);
       if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3E) return this.ack(this.cfwWrite(p) ? 0 : 1);
       this.ack();
     }

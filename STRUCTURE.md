@@ -35,6 +35,7 @@ sonicake-preset-manager/
 │   │   │   ├── connection.js   # Trasporto MIDI & BLE, invio/ricezione SysEx, riconnessione dopo il ricaricamento
 │   │   │   ├── protocol.js     # Framing SysEx, CRC16 (VTSI), CRC8 SMBus PEC (0x07), convertitore Low Model
 │   │   │   ├── preset-engine.js # State machine 50 preset, flash streaming (Clone AMP & IR), export/import, swap
+│   │   │   ├── firmware.js     # Riconoscimento del firmware alla connessione: originale (versione), CherryPi, CFW 0.5
 │   │   │   ├── cherrypi.js     # Firmware custom CherryPi (EML CFW): rilevamento, Macro, Stomps, ACID, Display, catalogo modelli
 │   │   │   └── prst-parser.js  # Parser file .prst
 │   │   ├── components/
@@ -78,7 +79,7 @@ sonicake-preset-manager/
 │   ├── test/                   # Limiti di sicurezza del compiler (Python unittest)
 │   └── README.md
 ├── docs/
-│   └── PROTOCOL.md             # Protocollo della pedaliera: frame, comandi, flash, export/import, rinomina, firmware CherryPi
+│   └── PROTOCOL.md             # Protocollo della pedaliera: frame, comandi, flash, export/import, rinomina, riconoscimento firmware, CherryPi
 ├── tools/                      # Script di reverse engineering (storici, non usati dal sito né dal server)
 │   ├── make_ui_assets.py       # Genera la grafica originale del sito (frontend/public/assets/ui/)
 │   └── captures/               # Catture locali dello sniffer e dump (mai committate)

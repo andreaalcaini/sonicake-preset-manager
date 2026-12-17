@@ -125,7 +125,21 @@ IR:     11 22 <slot> 00 10 0A  + nome (16 byte, padding a zero)    = 22 byte
 `DRV-AMP-IR-EQ` è un blocco fisso. Si muovono solo NR, FX1, FX2, DLY e RVB, che scavalcano il blocco come unità: 6 unità danno le 720 combinazioni di `chainOrderCommands`.
 `moveChainModule()` calcola il nuovo ordine; `setChainOrder()` rifiuta qualsiasi routing che non sia nella libreria.
 
-## 8. Firmware custom CherryPi (EML CFW) [P]
+## 8. Riconoscimento del firmware [P]
+
+Alla connessione, dopo nomi e stato, `frontend/src/core/firmware.js` fa tre letture, una alla volta (attesa 600 ms ciascuna): un firmware che non conosce una lettura non risponde. Formati dalle note di ricerca del repo SmartBox (Emerald Moon Labs, `EDITOR.md` §2.3 e `CFW05_HOOKS.md`), reimplementati; test `frontend/test/engine/firmware.test.mjs`.
+
+| Lettura | Risposta | Chi risponde |
+|---|---|---|
+| `12 1A` | `12 1A` + u32 LE: patch, minor, major, famiglia (`06 00 01 01` = V1.0.6) [P] | ogni firmware Smart Box [P] |
+| `12 2A` | `12 2A` + informazioni, tra cui la stringa `SB-CFW0.5` [P] | solo il CFW 0.5 (Guitar Training Generator) [P] |
+| `12 3E` | impostazioni Display (§9) [C] | solo CherryPi 0.36+ |
+
+- Il CFW 0.5 usa anch'esso `12/11 3B`-`3C` con un altro significato: se risponde a `12 2A`, `12 3E` non viene chiesto e nessun comando CherryPi parte, nemmeno aprendo la finestra.
+- Risultato: originale (con versione), CherryPi, CFW 0.5, sconosciuto (nessuna risposta a `12 1A`). Si vede accanto al nome della connessione e nel log.
+- La versione esatta di CherryPi non è leggibile: `12 3F 00` riporta il formato del catalogo ("0.37"), non la versione del firmware.
+
+## 9. Firmware custom CherryPi (EML CFW) [P]
 
 Comandi ricavati dall'editor web ufficiale del firmware e provati solo sulla pedaliera virtuale: [P] finché Andrea non li prova sull'hardware.
 

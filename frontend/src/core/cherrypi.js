@@ -193,6 +193,7 @@ export class CherryPi {
 
   reset() {
     this.supported = null; // null = not checked, true / false after detect()
+    this.blocked = null; // reason why CherryPi messages must not be sent (another CFW), null = allowed
     this.macros = null;
     this.stomps = null;
     this.acid = null;
@@ -251,7 +252,7 @@ export class CherryPi {
    */
   write(bytes) {
     return this.run(async () => {
-      if (!this.conn.isConnected) return null;
+      if (!this.conn.isConnected || this.blocked) return null;
       const frames = buildStreamingFlashPackets(Uint8Array.from(bytes));
       let result = null;
       for (let i = 0; i < frames.length; i++) {
@@ -292,8 +293,17 @@ export class CherryPi {
     })();
   }
 
+  /** Another custom firmware gives 12/11 3B-3E another meaning: never send CherryPi messages to it */
+  block(reason) {
+    this.blocked = reason;
+    this.supported = false;
+    this.conn.log(reason, 'warning');
+    this.emit();
+  }
+
   /** Check for the CFW (12 3E is answered only by EML CFW 0.36+) and read its settings */
   async detect() {
+    if (this.blocked) return false;
     const p = await this.request(cfwRead.display(), 800);
     this.supported = !!p;
     if (p) {

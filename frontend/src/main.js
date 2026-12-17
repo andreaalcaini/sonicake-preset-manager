@@ -26,7 +26,7 @@ import { ImportBundleModal } from './components/ImportBundleModal.js';
 import { SetlistModal } from './components/SetlistModal.js';
 import { BackingTrackModal } from './components/BackingTrackModal.js';
 import { CherryPiModal } from './components/CherryPiModal.js';
-import { cherryPi } from './core/cherrypi.js';
+import { firmware, firmwareLabel } from './core/firmware.js';
 import { decodePresetBundle } from './utils/bundle-encoder.js';
 import { FEATURES, applyFeatureFlags } from './config/features.js';
 import { notify } from './components/ui-feedback.js';
@@ -177,14 +177,23 @@ class App {
         : 'Non connessa';
 
       if (status.isConnected) {
-        // Auto sync all Clone Amps, User IRs, and 100 presets on connection, then look for the
-        // CherryPi custom firmware (a stock firmware ignores its request)
+        // Auto sync all Clone Amps, User IRs, and 100 presets on connection, then tell which
+        // firmware the pedal runs (stock, CherryPi, CFW 0.5): firmware-specific features follow it
         setTimeout(async () => {
           await presetEngine.runInitialSyncSequence();
           await new Promise(r => setTimeout(r, 1500));
-          if (connection.isConnected) cherryPi.detect().catch(() => {});
+          if (connection.isConnected) firmware.detect().catch(() => {});
         }, 300);
       }
+    });
+
+    // Firmware found on the pedal: short form next to the connection, full label as tooltip
+    firmware.onChange((info) => {
+      if (!connection.isConnected) { connText.removeAttribute('title'); return; }
+      const short = !info ? '' : info.kind === 'cherrypi' ? 'CherryPi' : info.kind === 'cfw05' ? info.cfwName : info.version || '';
+      const base = `${connection.connectionType.toUpperCase()} · ${connection.deviceName}`;
+      connText.textContent = short ? `${base} · ${short}` : base;
+      if (info) connText.title = firmwareLabel(info); else connText.removeAttribute('title');
     });
 
     // Reconnect the pedal that was connected before the page was reloaded (one silent attempt),

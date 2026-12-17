@@ -9,6 +9,7 @@ rilasciato" in una sezione nuova, crea il tag `vX.Y.Z` e fai push del tag.
 
 ## Non ancora rilasciato
 
+- Riconoscimento del firmware alla connessione: originale con la versione, CherryPi o CFW 0.5, mostrato accanto al nome della pedaliera. Con il CFW 0.5 le funzioni CherryPi restano spente.
 - Documenti di lavoro: `HANDOFF.md`, `NOTES.md`, `CHANGELOG.md`, etichette di certezza in `docs/PROTOCOL.md`.
 
 ## 1.0.0 - 2026-12-16

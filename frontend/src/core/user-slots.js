@@ -1,9 +1,12 @@
 /**
  * User capture slots: Clone AMP (NAM) and User IR.
  *
- * Every firmware has 5 + 5 [C]. A CherryPi (EML CFW) build with 10 + 10 says so in its catalog (12 3F 00,
- * EML CFW 0.37+): the Clone block (9) lists one model per slot, the IR block (4) the 15 factory cabinets plus one
- * model per user IR. Stock, CFW 0.5, CherryPi 5 + 5 and a pedal that does not answer stay at 5 + 5.
+ * Every firmware has 5 + 5 [C]. A 10 + 10 build is recognised in two ways, whichever comes first:
+ *   - the name lists (12 24 Clone, 12 20 User IR) come back with 10 slots: 2 + 10 x 17 = 172 bytes instead of
+ *     87 [C for 87 on CherryPi 0.37 5 + 5, Andrea's pedal 2026-12-18; P for 172];
+ *   - the CherryPi catalog (12 3F 00) lists 10 Clone models [P]. The real 5 + 5 catalog lists the Clone and IR
+ *     blocks as one model each (counts ... IR 1 ... Clone 1) [C], so a cabinet count is no evidence.
+ * Stock, CFW 0.5, CherryPi 5 + 5 and a pedal that does not answer stay at 5 + 5.
  *
  * 10 + 10 layout, from the SmartBox research (SLOTS10.md steps S2-S5, cfw/slots10.json) [P]:
  *   User IR n (0-9)  model id 0x0A100000 + n, IR block model 15 + n   -> fxId 416 + n
@@ -25,6 +28,8 @@ const CLONE_HW = 0x0F000000;
 const IR_HW = 0x0A100000;
 
 const counts = { Clone: STOCK_SLOTS, IR: STOCK_SLOTS };
+// Slots seen in the name lists of this connection: the catalog check never takes them away
+const fromNames = { Clone: STOCK_SLOTS, IR: STOCK_SLOTS };
 const listeners = new Set();
 
 const kind = (type) => (type === 'Clone' || type === 'clone' || type === 'amp' ? 'Clone' : 'IR');
@@ -43,12 +48,36 @@ export function onSlotCountChange(cb) { listeners.add(cb); return () => listener
 
 /**
  * Slot counts from the CherryPi catalog header (decodeCatalogInfo().counts, blocks NR FX1 DRV AMP IR EQ FX2 DLY
- * RVB Clone). Anything that is not exactly 10 slots stays at 5: the app only knows these two layouts.
+ * RVB Clone): exactly 10 Clone models = a 10 + 10 build; 15 + 10 cabinets also count as 10 User IR. Anything
+ * else stays at 5: the app only knows these two layouts.
  */
 export function slotCountsFromCatalog(blockCounts) {
-  const clone = blockCounts?.[9];
+  if (blockCounts?.[9] === MAX_SLOTS) return { Clone: MAX_SLOTS, IR: MAX_SLOTS };
   const ir = Number.isFinite(blockCounts?.[4]) ? blockCounts[4] - FACTORY_CABS : null;
-  return { Clone: clone === MAX_SLOTS ? MAX_SLOTS : STOCK_SLOTS, IR: ir === MAX_SLOTS ? MAX_SLOTS : STOCK_SLOTS };
+  return { Clone: STOCK_SLOTS, IR: ir === MAX_SLOTS ? MAX_SLOTS : STOCK_SLOTS };
+}
+
+/** Slots that fit in a name list answer of `bytes` bytes (12 24 / 12 20 + one occupancy byte and 16 per slot) */
+export const slotsInNamesAnswer = (bytes) => (bytes >= 2 + MAX_SLOTS * 17 ? MAX_SLOTS : STOCK_SLOTS);
+
+/** A name list came back with 10 slots: that type has 10 on this pedal (kept until disconnect) */
+export function noteSlotsFromNames(type, n) {
+  if (n !== MAX_SLOTS) return false;
+  fromNames[kind(type)] = MAX_SLOTS;
+  return setSlotCounts({ ...counts, [kind(type)]: MAX_SLOTS });
+}
+
+/** Counts of a check (catalog) together with what the name lists already showed */
+export const withNamesEvidence = (next) => ({
+  Clone: Math.max(next?.Clone ?? STOCK_SLOTS, fromNames.Clone),
+  IR: Math.max(next?.IR ?? STOCK_SLOTS, fromNames.IR)
+});
+
+/** Back to 5 + 5, forgetting what this connection showed (disconnect) */
+export function resetSlotCounts() {
+  fromNames.Clone = STOCK_SLOTS;
+  fromNames.IR = STOCK_SLOTS;
+  return setSlotCounts({ Clone: STOCK_SLOTS, IR: STOCK_SLOTS });
 }
 
 /** Model select command (11 47), same form as the library's: block, block again, model id u32 LE */

@@ -7,7 +7,7 @@
 
 import { connection } from './connection.js';
 import { buildRandomPreset } from './randomizer.js';
-import { slotCount, clampSlot, isValidSlot, isCloneFxId, isUserIrFxId, onSlotCountChange, CLONE_BASE, IR_BASE } from './user-slots.js';
+import { slotCount, clampSlot, isValidSlot, isCloneFxId, isUserIrFxId, onSlotCountChange, CLONE_BASE, IR_BASE , noteSlotsFromNames} from './user-slots.js';
 import { COMMAND_LIBRARY_DATA } from '../data/command-library.js';
 import { MODULE_LIBRARY_DATA } from '../data/module-library.js';
 import {
@@ -629,8 +629,13 @@ export class PresetEngine {
     // (4 hex chars per byte): with 5 slots, slot 0 starts 28 hex chars after the signature. A 10 + 10 pedal
     // sends 10 + 10 x 16 bytes [?]; an answer too short for that is read as 5 slots.
     const stride = 64; // 16 bytes = 64 hex chars per slot
-    const wanted = slotCount(type);
     const fits = (n) => packet.length >= sigIndex + 8 + n * 4 + (n - 1) * stride + 40;
+    // An answer with 10 slots is a 10 + 10 pedal, whatever the catalog said (87 bytes = 5 slots, 172 = 10)
+    if (fits(10) && slotCount(type) < 10) {
+      connection.log(`Lista nomi ${type === 'Clone' ? 'Clone' : 'User IR'} con 10 slot: pedaliera 10 + 10.`, 'info');
+      noteSlotsFromNames(type, 10);
+    }
+    const wanted = slotCount(type);
     const slots = wanted > 5 && !fits(wanted) ? 5 : wanted;
     const slotStart = sigIndex + 8 + slots * 4;
     const namesArray = type === 'Clone' ? this.cloneSlotNames : this.irSlotNames;

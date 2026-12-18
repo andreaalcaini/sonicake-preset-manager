@@ -22,7 +22,7 @@ before(async () => {
 });
 
 describe('slot utente: tabelle', () => {
-  afterEach(() => U.setSlotCounts({ Clone: 5, IR: 5 }));
+  afterEach(() => U.resetSlotCounts());
 
   it('il comando di scelta del modello generato è identico a quello della libreria (Clone 2-5, User IR 1-5)', () => {
     for (let i = 0; i < 5; i++) {
@@ -39,6 +39,15 @@ describe('slot utente: tabelle', () => {
     assert.deepEqual(U.slotCountsFromCatalog(counts(1, 1)), { Clone: 5, IR: 5 });
     assert.deepEqual(U.slotCountsFromCatalog(counts(30, 12)), { Clone: 5, IR: 5 });
     assert.deepEqual(U.slotCountsFromCatalog(null), { Clone: 5, IR: 5 });
+    // catalogo vero del CherryPi 0.37 5 + 5 (pedaliera di Andrea, 2026-12-18): IR e Clone come 1 modello
+    assert.deepEqual(U.slotCountsFromCatalog([1, 31, 8, 38, 1, 3, 33, 18, 10, 1]), { Clone: 5, IR: 5 });
+    assert.deepEqual(U.slotCountsFromCatalog([1, 31, 8, 38, 1, 3, 33, 18, 10, 10]), { Clone: 10, IR: 10 });
+  });
+
+  it('lista nomi: 87 byte = 5 slot (risposta vera), 172 byte = 10', () => {
+    assert.equal(U.slotsInNamesAnswer(87), 5);
+    assert.equal(U.slotsInNamesAnswer(171), 5);
+    assert.equal(U.slotsInNamesAnswer(172), 10);
   });
 
   it('gli slot 6-10 esistono nella libreria solo con 10 + 10', () => {
@@ -75,14 +84,17 @@ for (const transport of ['usb', 'ble']) {
     let det, pedal;
     beforeEach(() => {
       cp.reset();
-      U.setSlotCounts({ Clone: 5, IR: 5 });
+      U.resetSlotCounts();
       det = new F.FirmwareDetector(site.connection, cp);
     });
-    afterEach(() => U.setSlotCounts({ Clone: 5, IR: 5 }));
+    afterEach(() => U.resetSlotCounts());
 
     const connect = async (options) => {
       pedal = new VirtualPedal(site, transport, { commitMs: 200, ...options });
       pedal.attach();
+      // a late name list of the previous test's pedal must not count for this one
+      await new Promise(r => setTimeout(r, 300));
+      U.resetSlotCounts();
       await E.syncCloneAmpNames();
       await E.syncUserIRNames();
       return det.detect();
@@ -132,6 +144,16 @@ for (const transport of ['usb', 'ble']) {
       assert.equal(E.irSlotNames[6], 'Greenback 7');
       assert.equal(E.irSlotNames[9], 'Last Cab');
       assert.equal(M.effectLibrary[910].name, 'Tenth Amp');
+      assert.deepEqual(pedal.errors, []);
+    });
+
+    it('10 + 10 con il catalogo a 5 + 5: riconosciuto dalla lista nomi, e il catalogo non lo toglie', async () => {
+      const info = await connect({ cfw: true, slots10: true, catalog10: false });
+      assert.deepEqual(info.slots, { Clone: 10, IR: 10 });
+      await namesSettled();
+      assert.equal(E.cloneSlotNames.length, 10);
+      assert.equal(E.cloneSlotNames[9], 'Tenth Amp');
+      assert.equal(E.irSlotNames[9], 'Last Cab');
       assert.deepEqual(pedal.errors, []);
     });
 

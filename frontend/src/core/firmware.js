@@ -9,12 +9,12 @@
  * 12 3E is asked only when 12 2A got no answer.
  * Message formats from the SmartBox research notes (EDITOR.md 2.3, CFW05_HOOKS.md), re-implemented.
  *
- * On CherryPi a fourth read, 12 3F 00 (catalog header, EML CFW 0.37+), tells how many Clone and User IR slots the
- * build has: 5 + 5, or 10 + 10 on the builds that say so (see user-slots.js). Every other firmware stays at 5 + 5.
+ * On CherryPi a fourth read, 12 3F 00 (catalog header, EML CFW 0.37+), can tell a 10 + 10 build; the name lists
+ * (12 24 / 12 20) tell it too, on any firmware (see user-slots.js). Everything else stays at 5 + 5.
  */
 import { connection } from './connection.js';
 import { cherryPi, cfwRead, decodeCatalogInfo } from './cherrypi.js';
-import { setSlotCounts, slotCountsFromCatalog, STOCK_SLOTS } from './user-slots.js';
+import { setSlotCounts, slotCountsFromCatalog, withNamesEvidence, resetSlotCounts, STOCK_SLOTS } from './user-slots.js';
 
 export const FIRMWARE_LABELS = {
   stock: 'Firmware originale',
@@ -71,7 +71,7 @@ export class FirmwareDetector {
       if (s.isConnected) return;
       this.info = null;
       this.running = null;
-      setSlotCounts({ Clone: STOCK_SLOTS, IR: STOCK_SLOTS });
+      resetSlotCounts();
       this.emit();
     });
   }
@@ -95,13 +95,14 @@ export class FirmwareDetector {
     } else {
       cp = await this.cp.detect();
     }
-    // Clone / User IR slots: from the CherryPi catalog header, 5 + 5 everywhere else
+    // Clone / User IR slots: from the CherryPi catalog header or the name lists (user-slots.js), else 5 + 5
     let slots = { Clone: STOCK_SLOTS, IR: STOCK_SLOTS };
     if (cp) {
       const header = decodeCatalogInfo(await ask(cfwRead.catalogInfo(), 1500) || []);
       if (header) slots = slotCountsFromCatalog(header.counts);
     }
     if (!this.conn.isConnected) return null;
+    slots = withNamesEvidence(slots);
     this.info = { ...classifyFirmware({ version, cfwInfo, cherryPi: cp }), slots };
     this.conn.log(`Firmware della pedaliera: ${firmwareLabel(this.info)}.`, this.info.kind === 'unknown' ? 'warning' : 'info');
     if (setSlotCounts(slots) || slots.Clone > STOCK_SLOTS || slots.IR > STOCK_SLOTS) {

@@ -49,9 +49,10 @@ export class VirtualPedal {
    * @param {object} [options]
    * @param {number} [options.commitMs]  time the pedal needs to commit a flashed slot
    * @param {'all'|'none'|number} [options.flashAck]  ACK every flash packet, none, or only the first N
-   * @param {boolean} [options.slots10]  CherryPi 10 + 10 build: 10 Clone and 10 User IR slots, said in the catalog
+   * @param {boolean} [options.slots10]  CherryPi 10 + 10 build: 10 Clone and 10 User IR slots in the name lists
+   * @param {boolean} [options.catalog10]  the catalog says 10 + 10 too (default: same as slots10)
    */
-  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true, slots10 = false } = {}) {
+  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true, slots10 = false, catalog10 = slots10 } = {}) {
     this.site = site;
     this.cloneReadback = cloneReadback; // answers 12 25 (Clone slot read-back, stock firmware)
     this.slots = slots10 ? 10 : 5; // Clone and User IR slots
@@ -105,7 +106,7 @@ export class VirtualPedal {
     this.stomps = [0b100, 0b10000000]; // DRV on the left switch, DLY on the right one
     this.acid = { block: 1, sel: 0, valid: false, steps: Array(16).fill(63) };
     this.display = [5, 6, 2, 0, 10, 0, 1, 0];
-    this.catalog = slots10 ? CFW_CATALOG_10 : CFW_CATALOG;
+    this.catalog = catalog10 ? CFW_CATALOG_10 : CFW_CATALOG; // catalog10 false + slots10: names only
   }
 
   /**

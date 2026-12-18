@@ -49,11 +49,13 @@ export class VirtualPedal {
    * @param {object} [options]
    * @param {number} [options.commitMs]  time the pedal needs to commit a flashed slot
    * @param {'all'|'none'|number} [options.flashAck]  ACK every flash packet, none, or only the first N
+   * @param {boolean} [options.slots10]  CherryPi 10 + 10 build: 10 Clone and 10 User IR slots, said in the catalog
    */
-  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true } = {}) {
+  constructor(site, transport = 'usb', { commitMs = 2500, flashAck = 'all', cfw = false, cfw05 = false, version = [0x06, 0x00, 0x01, 0x01], cloneReadback = true, slots10 = false } = {}) {
     this.site = site;
     this.cloneReadback = cloneReadback; // answers 12 25 (Clone slot read-back, stock firmware)
-    this.cloneData = [null, null, null, null, null]; // Low Model stored in each Clone slot
+    this.slots = slots10 ? 10 : 5; // Clone and User IR slots
+    this.cloneData = Array(this.slots).fill(null); // Low Model stored in each Clone slot
     this.controlChanges = []; // [cc, value] received as standard MIDI Control Change
     this.globals = { 0x202: 72, 0x301: -3, 0x401: 0, 0x402: 5, 0x405: -20 }; // 12 10 / 11 11 (tag -> i32)
     this.globalsReply = true;
@@ -73,6 +75,11 @@ export class VirtualPedal {
     });
     this.clone = [{ name: 'Marshall 1959BJA', used: 1 }, { name: 'Brit Crunch', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }];
     this.ir = [{ name: 'Marshall V30 4x12', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }];
+    if (slots10) {
+      // Slots 6-10 of the 10 + 10 build: two of them already filled
+      this.clone.push({ name: 'Plexi Six', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: 'Tenth Amp', used: 1 });
+      this.ir.push({ name: '', used: 0 }, { name: 'Greenback 7', used: 1 }, { name: '', used: 0 }, { name: '', used: 0 }, { name: 'Last Cab', used: 1 });
+    }
     this.current = 0;
     this.activeClone = 0;
     this.ampMode = 0;
@@ -98,7 +105,7 @@ export class VirtualPedal {
     this.stomps = [0b100, 0b10000000]; // DRV on the left switch, DLY on the right one
     this.acid = { block: 1, sel: 0, valid: false, steps: Array(16).fill(63) };
     this.display = [5, 6, 2, 0, 10, 0, 1, 0];
-    this.catalog = CFW_CATALOG;
+    this.catalog = slots10 ? CFW_CATALOG_10 : CFW_CATALOG;
   }
 
   /**
@@ -189,9 +196,11 @@ export class VirtualPedal {
   slotNamesPayload(kind) {
     this.commitIfDue();
     const list = kind === 'clone' ? this.clone : this.ir;
-    const out = new Uint8Array(87);
+    // 2 + one occupancy byte per slot + 16 bytes per name (10 + 10: same layout with 10 slots [?])
+    const n = list.length;
+    const out = new Uint8Array(2 + n * 17);
     out.set([0x12, kind === 'clone' ? 0x24 : 0x20], 0);
-    list.forEach((s, i) => { out[2 + i] = s.used ? 0 : 1; out.set(enc(s.name || 'Empty', 16), 7 + i * 16); });
+    list.forEach((s, i) => { out[2 + i] = s.used ? 0 : 1; out.set(enc(s.name || 'Empty', 16), 2 + n + i * 16); });
     return out;
   }
 
@@ -250,7 +259,10 @@ export class VirtualPedal {
       if (this.cfw && p[1] >= 0x3B && p[1] <= 0x3F) return this.cfwRead(p);
       if (p[1] === 0x24) return this.respond(this.slotNamesPayload('clone'));
       if (p[1] === 0x10) return this.globalsReply ? this.respond(this.globalsPayload()) : undefined;
-      if (p[1] === 0x25) return this.cloneReadback ? this.respond(this.cloneReadbackPayload(p[2])) : undefined;
+      if (p[1] === 0x25) {
+        if (p[2] >= this.slots) { this.errors.push(`lettura Clone ${p[2] + 1} su una pedaliera con ${this.slots} slot`); return; }
+        return this.cloneReadback ? this.respond(this.cloneReadbackPayload(p[2])) : undefined;
+      }
       if (p[1] === 0x20) return this.respond(this.slotNamesPayload('ir'));
       if (p[1] === 0x40) {
         const out = new Uint8Array(2002);
@@ -288,6 +300,7 @@ export class VirtualPedal {
   onStream(data, total) {
     if (data[0] === 0x11 && (data[1] === 0x25 || data[1] === 0x21)) {
       const kind = data[1] === 0x25 ? 'clone' : 'ir';
+      if (data[6] >= this.slots) { this.errors.push(`scrittura ${kind} ${data[6] + 1} su una pedaliera con ${this.slots} slot`); return; }
       this.flashes.push({ kind, slot: data[6], len: data.length, total, data });
       this.pendingCommit = { kind, slot: data[6], name: ascii(data.subarray(10, 26)) };
       if (kind === 'clone') this.cloneData[data[6]] = data.slice(74, 74 + 2696);
@@ -296,6 +309,7 @@ export class VirtualPedal {
       // Native slot rename (captured from Sonicake Manager): only the name changes, immediately
       const kind = data[1] === 0x26 ? 'clone' : 'ir';
       const name = ascii(data.subarray(6, 22));
+      if (data[2] >= this.slots) { this.errors.push(`rinomina ${kind} ${data[2] + 1} su una pedaliera con ${this.slots} slot`); return; }
       this.renames.push({ kind, slot: data[2], name });
       (kind === 'clone' ? this.clone : this.ir)[data[2]] = { name, used: 1 };
     } else if (data[0] === 0x11 && data[1] === 0x4F) {
@@ -383,3 +397,15 @@ export const CFW_CATALOG = [
   [{ id: 0x0c000001, name: 'Hall', params: [prm('Decay', 0), prm('Mix', 1)] }],
   [{ id: 0x0f000000, name: 'Clone 1', params: [] }]
 ];
+
+/** The same catalog on a CherryPi 10 + 10 build: 15 factory cabinets + 10 User IR, 10 Clone slots */
+export const CFW_CATALOG_10 = CFW_CATALOG.map((block, b) => {
+  if (b === 4) {
+    return [
+      ...Array.from({ length: 15 }, (_, i) => ({ id: 0x0A000000 + i, name: `Cab ${i + 1}`, params: [] })),
+      ...Array.from({ length: 10 }, (_, i) => ({ id: 0x0A100000 + i, name: `User IR ${i + 1}`, params: [] }))
+    ];
+  }
+  if (b === 9) return Array.from({ length: 10 }, (_, i) => ({ id: 0x0F000000 + i, name: `Clone ${i + 1}`, params: [] }));
+  return block;
+});

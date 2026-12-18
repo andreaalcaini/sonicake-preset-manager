@@ -3,8 +3,8 @@
  * SonicLink Studio Smartphone & Desktop UI
  * 
  * Manages the Sonicake pedal internal file memory:
- * - 5 Clone AMP (Neural Amp Modeler) slots (Banchi 901 - 905)
- * - 5 User Cabinet IR (.wav) slots (Banchi 416 - 420)
+ * - 5 Clone AMP (Neural Amp Modeler) slots (Banchi 901 - 905; 10 slots, 901 - 910, on a CherryPi 10 + 10)
+ * - 5 User Cabinet IR (.wav) slots (Banchi 416 - 420; 10 slots, 416 - 425, on a CherryPi 10 + 10)
  * 
  * Zero-risk hardware protection:
  * - Flashes strictly 2,696-byte Low Models for Clone AMPs
@@ -343,10 +343,10 @@ export class Tone3000Modal {
     const activeCabFx = presetEngine.activePreset.selectedEffects[4];
 
     return `
-      <!-- Dual Column: 5 Clone NAM Slots + 5 User IR Slots -->
+      <!-- Dual Column: Clone NAM Slots + User IR Slots (5 + 5, 10 + 10 on a CherryPi 10 + 10) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
         
-        <!-- Left Column: 5 Clone NAM Slots (Banchi 901-905) -->
+        <!-- Left Column: Clone NAM Slots (Banchi 901-905, to 910) -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between pb-1.5 border-b border-zinc-800">
             <span class="text-xs font-black uppercase tracking-wider text-orange-400 flex items-center gap-2">
@@ -422,7 +422,7 @@ export class Tone3000Modal {
           </div>
         </div>
 
-        <!-- Right Column: 5 User Cabinet IR Slots (Banchi 416-420) -->
+        <!-- Right Column: User Cabinet IR Slots (Banchi 416-420, to 425) -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between pb-1.5 border-b border-zinc-800">
             <span class="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">

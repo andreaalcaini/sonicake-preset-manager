@@ -5,6 +5,7 @@
  */
 
 import { COMMAND_LIBRARY_DATA } from '../data/command-library.js';
+import { clampSlot } from './user-slots.js';
 import { MODULE_LIBRARY_DATA } from '../data/module-library.js';
 import { EQ_REVERSE_LOOKUP } from '../data/eq-lookup.js';
 
@@ -610,7 +611,7 @@ export function buildStreamingFlashPackets(binaryData) {
 
 /**
  * Build 2122-byte User IR payload with 74-byte header and 2048-byte normalized audio samples
- * @param {number|string} slotIndexOrName Slot index 0 to 4 (or name string for backward compatibility)
+ * @param {number|string} slotIndexOrName Slot index 0 to 4, 0 to 9 on a 10 + 10 pedal (or name string for backward compatibility)
  * @param {string|Float32Array|Uint8Array} [nameOrData] Slot name (up to 14 chars) or sample data
  * @param {Float32Array|Uint8Array} [maybeData] Raw samples or 2048 sample bytes
  * @returns {Uint8Array} 2122-byte binary payload ready for buildStreamingFlashPackets
@@ -621,7 +622,7 @@ export function buildIRPayload(slotIndexOrName, nameOrData, maybeData) {
   let sampleData = null;
 
   if (typeof slotIndexOrName === 'number') {
-    slotIndex = Math.max(0, Math.min(4, slotIndexOrName));
+    slotIndex = clampSlot('IR', slotIndexOrName);
     name = typeof nameOrData === 'string' ? nameOrData : 'User IR';
     sampleData = maybeData;
   } else {
@@ -640,7 +641,7 @@ export function buildIRPayload(slotIndexOrName, nameOrData, maybeData) {
   payload[3] = 0x00;
   payload[4] = 0x00;
   payload[5] = 0x00;
-  // Byte 6: 0-based Slot Index (0 = Slot 1, 1 = Slot 2, ..., 4 = Slot 5)
+  // Byte 6: 0-based Slot Index (0 = Slot 1, 1 = Slot 2, ..., 4 = Slot 5; up to 9 on a 10 + 10 pedal)
   payload[6] = slotIndex;
   payload[7] = 0x00;
   payload[8] = 0x10;
@@ -773,14 +774,14 @@ export function convertCLOToLowModel(cloBytes) {
  * bytes 6-9 of the flash payload header. Only the name changes: the capture is not rewritten.
  * Sent with buildStreamingFlashPackets (2 frames, the pedal ACKs each with [14 08 00]).
  * @param {'Clone'|'IR'} type
- * @param {number} slotIndex 0 to 4
+ * @param {number} slotIndex 0 to 4, 0 to 9 on a 10 + 10 pedal
  * @param {string} name printable ASCII, at most 16 characters are sent
  * @returns {Uint8Array}
  */
 export function buildSlotRenamePayload(type, slotIndex, name) {
   const isClone = type === 'Clone';
   const out = new Uint8Array(22);
-  out.set([0x11, isClone ? 0x26 : 0x22, Math.max(0, Math.min(4, slotIndex)), 0x00, isClone ? 0x00 : 0x10, isClone ? 0x0F : 0x0A]);
+  out.set([0x11, isClone ? 0x26 : 0x22, clampSlot(type, slotIndex), 0x00, isClone ? 0x00 : 0x10, isClone ? 0x0F : 0x0A]);
   const clean = String(name || '').replace(/[^\x20-\x7E]/g, '').slice(0, 16);
   for (let i = 0; i < clean.length; i++) out[6 + i] = clean.charCodeAt(i);
   return out;
@@ -789,13 +790,13 @@ export function buildSlotRenamePayload(type, slotIndex, name) {
 /**
  * Build 2,770-byte Clone AMP hardware payload for the pedal persistent Flash memory
  * Verified 100% byte-for-byte against Sonicake Manager hardware stream.
- * @param {number} slotIndex 0 to 4 (representing Clone AMP 1 to 5)
+ * @param {number} slotIndex 0 to 4 (representing Clone AMP 1 to 5), 0 to 9 on a 10 + 10 pedal
  * @param {string} name Slot name (up to 14 chars)
  * @param {Uint8Array} binaryData 8,840-byte CLO, 2,696-byte Low Model, or 2,770-byte payload
  * @returns {Uint8Array} 2,770-byte binary payload ready for buildStreamingFlashPackets
  */
 export function buildClonePayload(slotIndex, name, binaryData) {
-  const safeSlot = Math.max(0, Math.min(4, slotIndex));
+  const safeSlot = clampSlot('Clone', slotIndex);
   const cleanName = (name || `Clone ${safeSlot + 1}`).trim().slice(0, 14);
 
   // If already a complete 2,770-byte payload with 74-byte header
@@ -833,7 +834,7 @@ export function buildClonePayload(slotIndex, name, binaryData) {
   payload[3] = 0x00;
   payload[4] = 0x00;
   payload[5] = 0x00;
-  // Byte 6: 0-based Slot Index (0 = Slot 1, 1 = Slot 2, ..., 4 = Slot 5)
+  // Byte 6: 0-based Slot Index (0 = Slot 1, 1 = Slot 2, ..., 4 = Slot 5; up to 9 on a 10 + 10 pedal)
   payload[6] = safeSlot;
   // Byte 7: 0x00
   payload[7] = 0x00;
@@ -1139,7 +1140,7 @@ export function decodePedalPush(p) {
 
 /**
  * Clone slot read-back (stock firmware, EDITOR.md of SmartBox §2.3, handler 0x62f4c):
- *   request  12 25 <slot u32 LE>                   slot 0-4 [?] (argument layout not captured: same as 12 4F)
+ *   request  12 25 <slot u32 LE>                   slot 0-4, 0-9 on a 10 + 10 pedal [?] (argument layout not captured: same as 12 4F)
  *   reply    12 25 + 2,768 bytes = 0xAD2 in total  [P] same size as the 11 25 write payload, so read here with
  *            the same layout: slot at 6, name at 10 (ASCII, zero padded), Low Model at 74.
  * The Low Model is found by its 'VTSI' magic, so a different header length still parses.
@@ -1147,7 +1148,7 @@ export function decodePedalPush(p) {
 export const CLONE_READBACK_SIZE = 2770;
 
 export function buildCloneReadRequest(slotIndex) {
-  const slot = Math.max(0, Math.min(4, slotIndex | 0));
+  const slot = clampSlot('Clone', slotIndex);
   return new Uint8Array([0x12, 0x25, slot, 0, 0, 0]);
 }
 

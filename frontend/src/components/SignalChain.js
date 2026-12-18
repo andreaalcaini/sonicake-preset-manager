@@ -9,6 +9,7 @@ import { presetEngine } from '../core/preset-engine.js';
 import { MODULE_LIBRARY_DATA } from '../data/module-library.js';
 import { MODULE_NAMES, isFixedChainModule } from '../core/protocol.js';
 import { T3K_MARK } from '../config/tone3000.js';
+import { isUserIrFxId, CLONE_BASE, IR_BASE } from '../core/user-slots.js';
 
 const ICON_KEYS = ['nr', 'fx1', 'drv', 'amp', 'ir', 'eq', 'fx2', 'dly', 'rvb'];
 const desktopQuery = window.matchMedia('(min-width: 1024px)');
@@ -72,14 +73,14 @@ export class SignalChain {
   getEffectName(modId) {
     const preset = presetEngine.activePreset;
     if (modId === 3 && preset.ampMode === 'clone') {
-      const cloneFxId = preset.selectedEffects[9] || 901;
-      let name = presetEngine.cloneSlotNames[cloneFxId - 901];
+      const cloneFxId = preset.selectedEffects[9] || CLONE_BASE;
+      let name = presetEngine.cloneSlotNames[cloneFxId - CLONE_BASE];
       if (!name || name === 'Empty') name = `Clone ${cloneFxId - 900}`;
       return name;
     }
     const fxId = preset.selectedEffects[modId] || 0;
-    if (modId === 4 && fxId >= 416 && fxId <= 420) {
-      const name = presetEngine.irSlotNames[fxId - 416];
+    if (modId === 4 && isUserIrFxId(fxId)) {
+      const name = presetEngine.irSlotNames[fxId - IR_BASE];
       return !name || name === 'Empty' ? `User IR ${fxId - 415}` : name;
     }
     return MODULE_LIBRARY_DATA.effectLibrary[fxId]?.name || 'Off';

@@ -8,9 +8,13 @@
  * CFW 0.5 uses 12/11 3B-3C too, with another meaning: CherryPi writes must never reach it, so
  * 12 3E is asked only when 12 2A got no answer.
  * Message formats from the SmartBox research notes (EDITOR.md 2.3, CFW05_HOOKS.md), re-implemented.
+ *
+ * On CherryPi a fourth read, 12 3F 00 (catalog header, EML CFW 0.37+), tells how many Clone and User IR slots the
+ * build has: 5 + 5, or 10 + 10 on the builds that say so (see user-slots.js). Every other firmware stays at 5 + 5.
  */
 import { connection } from './connection.js';
-import { cherryPi } from './cherrypi.js';
+import { cherryPi, cfwRead, decodeCatalogInfo } from './cherrypi.js';
+import { setSlotCounts, slotCountsFromCatalog, STOCK_SLOTS } from './user-slots.js';
 
 export const FIRMWARE_LABELS = {
   stock: 'Firmware originale',
@@ -52,7 +56,8 @@ export function firmwareLabel(fw) {
   const base = fw.version ? ` ${fw.version}` : '';
   if (fw.kind === 'stock') return `${FIRMWARE_LABELS.stock}${base}`;
   if (fw.kind === 'unknown') return FIRMWARE_LABELS.unknown;
-  return `${fw.kind === 'cfw05' ? fw.cfwName : FIRMWARE_LABELS.cherrypi}${fw.version ? ` (base ${fw.version})` : ''}`;
+  const slots = fw.slots && (fw.slots.Clone > 5 || fw.slots.IR > 5) ? `, ${fw.slots.Clone} + ${fw.slots.IR} slot` : '';
+  return `${fw.kind === 'cfw05' ? fw.cfwName : FIRMWARE_LABELS.cherrypi}${fw.version ? ` (base ${fw.version})` : ''}${slots}`;
 }
 
 export class FirmwareDetector {
@@ -62,7 +67,13 @@ export class FirmwareDetector {
     this.info = null; // null = not checked yet
     this.running = null;
     this.listeners = new Set();
-    conn.onStatusChange?.((s) => { if (!s.isConnected) { this.info = null; this.running = null; this.emit(); } });
+    conn.onStatusChange?.((s) => {
+      if (s.isConnected) return;
+      this.info = null;
+      this.running = null;
+      setSlotCounts({ Clone: STOCK_SLOTS, IR: STOCK_SLOTS });
+      this.emit();
+    });
   }
 
   onChange(cb) { this.listeners.add(cb); return () => this.listeners.delete(cb); }
@@ -84,9 +95,18 @@ export class FirmwareDetector {
     } else {
       cp = await this.cp.detect();
     }
+    // Clone / User IR slots: from the CherryPi catalog header, 5 + 5 everywhere else
+    let slots = { Clone: STOCK_SLOTS, IR: STOCK_SLOTS };
+    if (cp) {
+      const header = decodeCatalogInfo(await ask(cfwRead.catalogInfo(), 1500) || []);
+      if (header) slots = slotCountsFromCatalog(header.counts);
+    }
     if (!this.conn.isConnected) return null;
-    this.info = classifyFirmware({ version, cfwInfo, cherryPi: cp });
+    this.info = { ...classifyFirmware({ version, cfwInfo, cherryPi: cp }), slots };
     this.conn.log(`Firmware della pedaliera: ${firmwareLabel(this.info)}.`, this.info.kind === 'unknown' ? 'warning' : 'info');
+    if (setSlotCounts(slots) || slots.Clone > STOCK_SLOTS || slots.IR > STOCK_SLOTS) {
+      this.conn.log(`Slot utente: ${slots.Clone} Clone AMP e ${slots.IR} User IR.`, 'info');
+    }
     this.emit();
     return this.info;
   }

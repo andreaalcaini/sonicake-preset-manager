@@ -51,7 +51,7 @@ for (const transport of ['usb', 'ble']) {
       const pedal = new VirtualPedal(site, transport);
       pedal.attach();
       const info = await det.detect();
-      assert.deepEqual(info, { kind: 'stock', version: 'V1.0.6', cfwName: null });
+      assert.deepEqual(info, { kind: 'stock', version: 'V1.0.6', cfwName: null, slots: { Clone: 5, IR: 5 } });
       assert.equal(cp.supported, false);
       assert.deepEqual(pedal.errors, []);
     });

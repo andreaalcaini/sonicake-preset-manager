@@ -1,12 +1,13 @@
 /**
  * Import Bundle & Destination Slot Modal Component
  * Triggered when a shared link or .sonicbundle is opened containing an embedded Tone3000 model.
- * Asks the user which internal hardware memory slot (Clone 1-5 or User IR 1-5)
+ * Asks the user which internal hardware memory slot (Clone 1-5 or User IR 1-5, 1-10 on a 10 + 10 pedal)
  * to save the downloaded model into, without touching their other presets!
  */
 
 import { presetEngine } from '../core/preset-engine.js';
 import { connection } from '../core/connection.js';
+import { clampSlot } from '../core/user-slots.js';
 import { notify } from './ui-feedback.js';
 import { T3K_LOGO } from '../config/tone3000.js';
 
@@ -25,10 +26,10 @@ export class ImportBundleModal {
     this.bundle = bundle;
     this.onSuccessCallback = onSuccess;
     this.selectedAmpSlot = (bundle.tone3000Model && bundle.tone3000Model.type === 'amp') 
-      ? Math.min(4, Math.max(0, bundle.tone3000Model.originalSlot || 0)) 
+      ? clampSlot('Clone', bundle.tone3000Model.originalSlot)
       : 0;
     this.selectedCabSlot = (bundle.tone3000Model && bundle.tone3000Model.type === 'cab') 
-      ? Math.min(4, Math.max(0, bundle.tone3000Model.originalSlot || 0)) 
+      ? clampSlot('IR', bundle.tone3000Model.originalSlot)
       : 0;
 
     this.render();

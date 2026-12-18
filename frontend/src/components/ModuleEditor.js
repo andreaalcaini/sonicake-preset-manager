@@ -8,6 +8,7 @@ import { presetEngine } from '../core/preset-engine.js';
 import { MODULE_LIBRARY_DATA } from '../data/module-library.js';
 import { MODULE_NAMES, isFixedChainModule, toChainUnits, moveChainModule } from '../core/protocol.js';
 import { T3K_LOGO, T3K_MARK } from '../config/tone3000.js';
+import { slotCount, isCloneFxId, isUserIrFxId, CLONE_BASE, IR_BASE } from '../core/user-slots.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -69,11 +70,11 @@ export class ModuleEditor {
 
     // Override display name if custom user slot
     let displayFxName = effectDef.name;
-    if (isCloneMode && currentFxId >= 901 && currentFxId <= 905) {
-      let customName = presetEngine.cloneSlotNames[currentFxId - 901] || effectDef.name;
+    if (isCloneMode && isCloneFxId(currentFxId)) {
+      let customName = presetEngine.cloneSlotNames[currentFxId - CLONE_BASE] || effectDef.name;
       displayFxName = customName;
-    } else if (effectiveModuleId === 4 && currentFxId >= 416 && currentFxId <= 420) {
-      displayFxName = presetEngine.irSlotNames[currentFxId - 416] || effectDef.name;
+    } else if (effectiveModuleId === 4 && isUserIrFxId(currentFxId)) {
+      displayFxName = presetEngine.irSlotNames[currentFxId - IR_BASE] || effectDef.name;
     }
 
     // Get available effect models for this module category
@@ -248,17 +249,17 @@ export class ModuleEditor {
   }
 
   getAvailableEffectsForModule(moduleId) {
-    // AMP Module (3): Include BOTH 22 Factory Amps AND 5 Clone / NAM Profiles!
+    // AMP Module (3): Include BOTH 22 Factory Amps AND the Clone / NAM Profiles (5, 10 on a 10 + 10 pedal)
     if (moduleId === 3) {
       const cloneList = [];
-      for (let i = 0; i < 5; i++) {
-        const id = 901 + i;
+      for (let i = 0; i < slotCount('Clone'); i++) {
+        const id = CLONE_BASE + i;
         let customName = presetEngine.cloneSlotNames[i];
         if (!customName || customName === 'Empty') customName = `Slot ${i + 1} (Libero)`;
         cloneList.push({
           id,
           name: `NAM ${i + 1}: ${customName}`,
-          category: 'Profili Clone / NAM (5)'
+          category: `Profili Clone / NAM (${slotCount('Clone')})`
         });
       }
 
@@ -277,7 +278,7 @@ export class ModuleEditor {
       return [...factoryList, ...cloneList];
     }
 
-    // IR Module (4): Include BOTH 15 Factory Cabinets AND 5 User IRs!
+    // IR Module (4): Include BOTH 15 Factory Cabinets AND the User IRs (5, 10 on a 10 + 10 pedal)
     if (moduleId === 4) {
       const list = [];
       // Factory Cabs 401 to 415
@@ -285,15 +286,15 @@ export class ModuleEditor {
         const def = MODULE_LIBRARY_DATA.effectLibrary[id];
         if (def) list.push({ id, name: def.name, category: 'Cabinet Factory (15)' });
       }
-      // User IRs 416 to 420
-      for (let i = 0; i < 5; i++) {
-        const id = 416 + i;
+      // User IRs 416 to 420 (to 425 on a 10 + 10 pedal)
+      for (let i = 0; i < slotCount('IR'); i++) {
+        const id = IR_BASE + i;
         let customName = presetEngine.irSlotNames[i];
         if (!customName || customName === 'Empty') customName = `User IR ${i + 1}`;
         list.push({
           id,
           name: `IR ${i + 1}: ${customName}`,
-          category: 'User IR (5)'
+          category: `User IR (${slotCount('IR')})`
         });
       }
       return list;
@@ -302,14 +303,14 @@ export class ModuleEditor {
     // Clone Module (9)
     if (moduleId === 9) {
       const list = [];
-      for (let i = 0; i < 5; i++) {
-        const id = 901 + i;
+      for (let i = 0; i < slotCount('Clone'); i++) {
+        const id = CLONE_BASE + i;
         let customName = presetEngine.cloneSlotNames[i];
         if (!customName || customName === 'Empty') customName = `Slot ${i + 1} (Libero)`;
         list.push({
           id,
           name: `NAM ${i + 1}: ${customName}`,
-          category: 'Profili Clone / NAM (5)'
+          category: `Profili Clone / NAM (${slotCount('Clone')})`
         });
       }
       return list;

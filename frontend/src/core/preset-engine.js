@@ -1,12 +1,13 @@
 /**
  * Sonicake Preset Engine
- * Manages active preset state, 100 hardware slots, User IRs (1-5),
- * Clone Amp / NAM profiles (1-5), A/B comparison, Undo/Redo stack,
+ * Manages active preset state, 100 hardware slots, User IRs (1-5, 1-10 on a CherryPi 10 + 10),
+ * Clone Amp / NAM profiles (1-5, 1-10 on a CherryPi 10 + 10), A/B comparison, Undo/Redo stack,
  * dirty tracking, and bidirectional hardware SysEx sync.
  */
 
 import { connection } from './connection.js';
 import { buildRandomPreset } from './randomizer.js';
+import { slotCount, clampSlot, isValidSlot, isCloneFxId, isUserIrFxId, onSlotCountChange, CLONE_BASE, IR_BASE } from './user-slots.js';
 import { COMMAND_LIBRARY_DATA } from '../data/command-library.js';
 import { MODULE_LIBRARY_DATA } from '../data/module-library.js';
 import {
@@ -102,15 +103,17 @@ export class PresetEngine {
       console.warn('Could not restore slot metadata from localStorage:', e);
     }
 
-    // Apply to module library definitions immediately
-    this.cloneSlotNames.forEach((n, i) => {
-      if (n && MODULE_LIBRARY_DATA.effectLibrary[901 + i]) {
-        MODULE_LIBRARY_DATA.effectLibrary[901 + i].name = n;
-      }
-    });
-    this.irSlotNames.forEach((n, i) => {
-      if (n && MODULE_LIBRARY_DATA.effectLibrary[416 + i]) {
-        MODULE_LIBRARY_DATA.effectLibrary[416 + i].name = n;
+    // As many slots as the pedal has (5 until a 10 + 10 firmware is recognised), names in the module library
+    this.fitUserSlots();
+
+    // A CherryPi 10 + 10 found (or the pedal gone back to 5 + 5): resize the slot lists, read the names again
+    onSlotCountChange(() => {
+      this.fitUserSlots();
+      this.emit('userSlotsChange', { type: 'Clone', names: this.cloneSlotNames });
+      this.emit('userSlotsChange', { type: 'IR', names: this.irSlotNames });
+      this.emit('stateChange', this.activePreset);
+      if (connection.isConnected) {
+        this.syncCloneAmpNames().then(() => this.syncUserIRNames()).catch(() => {});
       }
     });
 
@@ -596,21 +599,46 @@ export class PresetEngine {
     }, 150);
   }
 
+  /** Slot name and metadata lists sized to the pedal's slots, names copied into the module library */
+  fitUserSlots() {
+    const fit = (list, n, fill) => {
+      const out = (Array.isArray(list) ? list : []).slice(0, n);
+      for (let i = out.length; i < n; i++) out.push(fill(i));
+      return out;
+    };
+    const clones = slotCount('Clone');
+    const irs = slotCount('IR');
+    this.cloneSlotNames = fit(this.cloneSlotNames, clones, (i) => `Slot ${i + 1} (Libero)`);
+    this.irSlotNames = fit(this.irSlotNames, irs, (i) => `User IR ${i + 1}`);
+    this.cloneSlotMetadata = fit(this.cloneSlotMetadata, clones, () => null);
+    this.irSlotMetadata = fit(this.irSlotMetadata, irs, () => null);
+    this.cloneSlotNames.forEach((n, i) => {
+      if (n && MODULE_LIBRARY_DATA.effectLibrary[CLONE_BASE + i]) MODULE_LIBRARY_DATA.effectLibrary[CLONE_BASE + i].name = n;
+    });
+    this.irSlotNames.forEach((n, i) => {
+      if (n && MODULE_LIBRARY_DATA.effectLibrary[IR_BASE + i]) MODULE_LIBRARY_DATA.effectLibrary[IR_BASE + i].name = n;
+    });
+  }
+
   decodeAndApplyUserNames(packet, type) {
     const sig = type === 'Clone' ? '01020204' : '01020200';
     const sigIndex = packet.indexOf(sig);
     if (sigIndex < 0) return;
 
-    // Answer = [12 24|20] + 5 occupancy bytes + 5 x 16-byte name records, nibble-encoded
-    // (4 hex chars per byte): slot 0 starts 28 hex chars after the signature
-    const slotStart = sigIndex + 28;
+    // Answer = [12 24|20] + one occupancy byte per slot + one 16-byte name record per slot, nibble-encoded
+    // (4 hex chars per byte): with 5 slots, slot 0 starts 28 hex chars after the signature. A 10 + 10 pedal
+    // sends 10 + 10 x 16 bytes [?]; an answer too short for that is read as 5 slots.
     const stride = 64; // 16 bytes = 64 hex chars per slot
+    const wanted = slotCount(type);
+    const fits = (n) => packet.length >= sigIndex + 8 + n * 4 + (n - 1) * stride + 40;
+    const slots = wanted > 5 && !fits(wanted) ? 5 : wanted;
+    const slotStart = sigIndex + 8 + slots * 4;
     const namesArray = type === 'Clone' ? this.cloneSlotNames : this.irSlotNames;
-    const baseFxId = type === 'Clone' ? 901 : 416;
+    const baseFxId = type === 'Clone' ? CLONE_BASE : IR_BASE;
     const logName = type === 'Clone' ? 'Clone Amp (NAM)' : 'User IR';
 
     const decodedNames = [];
-    for (let s = 0; s < 5; s++) {
+    for (let s = 0; s < slots; s++) {
       const start = slotStart + s * stride;
       if (packet.length >= start + 40) {
         const slotHex = packet.substring(start, start + stride);
@@ -832,7 +860,7 @@ export class PresetEngine {
       
       if (ampMode === 'clone') {
         const cloneFxId = this.activePreset?.selectedEffects?.[9];
-        const cloneIdx = (cloneFxId ? cloneFxId - 901 : 0);
+        const cloneIdx = (cloneFxId ? cloneFxId - CLONE_BASE : 0);
         ampName = `Clone NAM: ${this.cloneSlotNames[cloneIdx] || `User Profile ${cloneIdx + 1}`}`;
       } else {
         const ampFxId = this.activePreset?.selectedEffects?.[3];
@@ -1072,8 +1100,8 @@ export class PresetEngine {
     const numFxId = parseInt(fxId, 10);
     const numModId = parseInt(moduleId, 10);
 
-    // If setting clone profile (901-905)
-    if (numFxId >= 901 && numFxId <= 905) {
+    // If setting clone profile (901-905, 901-910 on a 10 + 10 pedal)
+    if (isCloneFxId(numFxId)) {
       this.activePreset.ampMode = 'clone';
       this.activePreset.selectedEffects[9] = numFxId;
       this.activePreset.selectedEffects[3] = numFxId;
@@ -1092,7 +1120,7 @@ export class PresetEngine {
 
     if (syncHardware && connection.isConnected) {
       // If amp change, ensure hardware amp mode is synchronized
-      if (numFxId >= 901 && numFxId <= 905) {
+      if (isCloneFxId(numFxId)) {
         const modeCmd = COMMAND_LIBRARY_DATA.ampModes?.['clone'];
         if (modeCmd) await connection.writeCommand(modeCmd);
       } else if (numFxId >= 301 && numFxId <= 322) {
@@ -1507,22 +1535,9 @@ export class PresetEngine {
       this.presetList = data.presetList;
       this.emit('presetListChange', this.presetList);
     }
-    if (data.cloneSlotNames) {
-      this.cloneSlotNames = data.cloneSlotNames;
-      this.cloneSlotNames.forEach((n, i) => {
-        if (MODULE_LIBRARY_DATA.effectLibrary[901 + i]) {
-          MODULE_LIBRARY_DATA.effectLibrary[901 + i].name = n;
-        }
-      });
-    }
-    if (data.irSlotNames) {
-      this.irSlotNames = data.irSlotNames;
-      this.irSlotNames.forEach((n, i) => {
-        if (MODULE_LIBRARY_DATA.effectLibrary[416 + i]) {
-          MODULE_LIBRARY_DATA.effectLibrary[416 + i].name = n;
-        }
-      });
-    }
+    if (data.cloneSlotNames) this.cloneSlotNames = data.cloneSlotNames;
+    if (data.irSlotNames) this.irSlotNames = data.irSlotNames;
+    if (data.cloneSlotNames || data.irSlotNames) this.fitUserSlots();
     if (data.activePreset) {
       this.pushUndoSnapshot();
       this.activePreset = data.activePreset;
@@ -1535,8 +1550,8 @@ export class PresetEngine {
   // --- Tone3000 & Internal File Memory Slot Replacement ---
 
   replaceCloneProfile(slotIndex, tone, updateActivePreset = false) {
-    const idx = Math.max(0, Math.min(4, parseInt(slotIndex, 10) || 0));
-    const fxId = 901 + idx;
+    const idx = clampSlot('Clone', slotIndex);
+    const fxId = CLONE_BASE + idx;
     const cleanName = (typeof tone === 'string' 
       ? tone 
       : (tone.variationName || tone.title || 'Profile')).trim().slice(0, 14);
@@ -1590,8 +1605,8 @@ export class PresetEngine {
   }
 
   replaceUserIR(slotIndex, tone, updateActivePreset = false) {
-    const idx = Math.max(0, Math.min(4, parseInt(slotIndex, 10) || 0));
-    const fxId = 416 + idx;
+    const idx = clampSlot('IR', slotIndex);
+    const fxId = IR_BASE + idx;
     const cleanName = (typeof tone === 'string' 
       ? tone 
       : (tone.variationName || tone.title || 'User IR')).trim().slice(0, 14);
@@ -1659,17 +1674,17 @@ export class PresetEngine {
   activeToneSource(moduleId) {
     const preset = this.activePreset;
     if (moduleId === 3 && preset.ampMode === 'clone') {
-      const fxId = preset.selectedEffects[9] || 901;
-      return this.slotSource('amp', fxId - 901);
+      const fxId = preset.selectedEffects[9] || CLONE_BASE;
+      return this.slotSource('amp', fxId - CLONE_BASE);
     }
     const fxId = preset.selectedEffects[4] || 0;
-    if (moduleId === 4 && fxId >= 416 && fxId <= 420) return this.slotSource('cab', fxId - 416);
+    if (moduleId === 4 && isUserIrFxId(fxId)) return this.slotSource('cab', fxId - IR_BASE);
     return null;
   }
 
   async activateCloneSlot(slotIndex, syncHardware = true) {
-    const idx = Math.max(0, Math.min(4, parseInt(slotIndex, 10) || 0));
-    const fxId = 901 + idx;
+    const idx = clampSlot('Clone', slotIndex);
+    const fxId = CLONE_BASE + idx;
     // setEffectType already switches the amp to clone mode: calling setAmpMode first would
     // re-send the previously selected clone slot before the new one
     await this.setEffectType(9, fxId, syncHardware);
@@ -1679,8 +1694,8 @@ export class PresetEngine {
   }
 
   async activateIRSlot(slotIndex, syncHardware = true) {
-    const idx = Math.max(0, Math.min(4, parseInt(slotIndex, 10) || 0));
-    const fxId = 416 + idx;
+    const idx = clampSlot('IR', slotIndex);
+    const fxId = IR_BASE + idx;
     await this.setEffectType(4, fxId, syncHardware);
     this.activePreset.tone3000Model = this.irSlotMetadata[idx];
     this.emit('stateChange', this.activePreset);
@@ -1708,10 +1723,10 @@ export class PresetEngine {
     // The capture is described below (reference only), not with the local slot metadata
     delete bundle.preset.tone3000Model;
 
-    // Check if preset uses a Clone Profile (Slot 901-905)
-    const isClone = p.ampMode === 'clone' || (p.selectedEffects && p.selectedEffects[9] >= 901 && p.selectedEffects[9] <= 905);
+    // Check if preset uses a Clone Profile (Slot 901-905, 901-910 on a 10 + 10 pedal)
+    const isClone = p.ampMode === 'clone' || (p.selectedEffects && isCloneFxId(p.selectedEffects[9]));
     if (isClone) {
-      const slotIdx = (p.selectedEffects && p.selectedEffects[9] ? p.selectedEffects[9] - 901 : 0);
+      const slotIdx = (p.selectedEffects && p.selectedEffects[9] ? p.selectedEffects[9] - CLONE_BASE : 0);
       const meta = this.cloneSlotMetadata[slotIdx];
       const slotName = this.cloneSlotNames[slotIdx] || `Clone ${slotIdx + 1}`;
       bundle.tone3000Model = {
@@ -1723,9 +1738,9 @@ export class PresetEngine {
         gear: 'amp',
         ...tone3000Reference(meta)
       };
-    } else if (p.selectedEffects && p.selectedEffects[4] >= 416 && p.selectedEffects[4] <= 420) {
-      // Check if preset uses a User IR (Slot 416-420)
-      const slotIdx = p.selectedEffects[4] - 416;
+    } else if (p.selectedEffects && isUserIrFxId(p.selectedEffects[4])) {
+      // Check if preset uses a User IR (Slot 416-420, 416-425 on a 10 + 10 pedal)
+      const slotIdx = p.selectedEffects[4] - IR_BASE;
       const meta = this.irSlotMetadata[slotIdx];
       const slotName = this.irSlotNames[slotIdx] || `User IR ${slotIdx + 1}`;
       bundle.tone3000Model = {
@@ -1753,7 +1768,7 @@ export class PresetEngine {
     if (bundle.tone3000Model) {
       const model = bundle.tone3000Model;
       if (model.type === 'amp') {
-        const targetSlot = (slotChoice.ampSlot !== undefined) ? parseInt(slotChoice.ampSlot, 10) : 0;
+        const targetSlot = clampSlot('Clone', slotChoice.ampSlot);
         this.replaceCloneProfile(targetSlot, {
           toneTitle: model.toneTitle,
           title: model.toneTitle,
@@ -1765,9 +1780,9 @@ export class PresetEngine {
         }, false);
         // Map preset's Clone effect ID to chosen slot
         bundle.preset.ampMode = 'clone';
-        bundle.preset.selectedEffects[9] = 901 + targetSlot;
+        bundle.preset.selectedEffects[9] = CLONE_BASE + targetSlot;
       } else if (model.type === 'cab') {
-        const targetSlot = (slotChoice.cabSlot !== undefined) ? parseInt(slotChoice.cabSlot, 10) : 0;
+        const targetSlot = clampSlot('IR', slotChoice.cabSlot);
         this.replaceUserIR(targetSlot, {
           toneTitle: model.toneTitle,
           title: model.toneTitle,
@@ -1778,7 +1793,7 @@ export class PresetEngine {
           gear: 'cab'
         }, false);
         // Map preset's IR effect ID to chosen slot
-        bundle.preset.selectedEffects[4] = 416 + targetSlot;
+        bundle.preset.selectedEffects[4] = IR_BASE + targetSlot;
       }
     }
 
@@ -1791,9 +1806,9 @@ export class PresetEngine {
   // --- Hardware Flash Memory Streaming ---
 
   /**
-   * Flash a User IR (.wav) directly into pedalboard persistent flash memory (Slot 1 to 5)
+   * Flash a User IR (.wav) directly into pedalboard persistent flash memory (Slot 1 to 5, 1 to 10 on a 10 + 10 pedal)
    * Streams 112 chunked SysEx packets with CRC8 directly over Web MIDI / BLE.
-   * @param {number} slotIndex 0 to 4 (representing User IR 1 to 5)
+   * @param {number} slotIndex 0 to 4 (representing User IR 1 to 5), 0 to 9 on a 10 + 10 pedal
    * @param {Uint8Array|Float32Array} irData 2122-byte payload or 512-sample float array
    * @param {string} name Slot name (up to 14 chars)
    * @param {Function} [onProgress] Progress callback (current, total, percent)
@@ -1802,8 +1817,8 @@ export class PresetEngine {
     if (!connection.isConnected) {
       throw new Error('Pedaliera non connessa. Collega il cavo USB o Bluetooth.');
     }
-    if (slotIndex < 0 || slotIndex > 4) {
-      throw new Error('Indice slot IR non valido (deve essere tra 1 e 5).');
+    if (!isValidSlot('IR', slotIndex)) {
+      throw new Error(`Indice slot IR non valido (deve essere tra 1 e ${slotCount('IR')}).`);
     }
 
     let binaryPayload;
@@ -1890,6 +1905,7 @@ export class PresetEngine {
     // At most 10 characters, like the rename of Sonicake Manager / SonicLink
     const name = String(newName || '').replace(/[^\x20-\x7E]/g, '').trim().slice(0, SLOT_RENAME_MAX);
     if (!name) throw new Error('Nome non valido.');
+    if (!isValidSlot(type, idx)) throw new Error(`Slot non valido: la pedaliera ha ${slotCount(type)} slot ${type === 'Clone' ? 'Clone' : 'IR'}.`);
     const label = type === 'Clone' ? `Clone AMP ${idx + 1}` : `User IR ${idx + 1}`;
     connection.log(`Rinomina ${label} in "${name}"...`, 'info');
     this.pedalWrites = (this.pedalWrites || 0) + 1;
@@ -1914,12 +1930,12 @@ export class PresetEngine {
   /**
    * Read a Clone AMP slot back from the pedal (12 25, stock firmware): the 2,696-byte Low Model stored in the
    * slot, ready to be saved as .clo and written again later. Read only: nothing is written to the pedal.
-   * @param {number} slotIndex 0 to 4
+   * @param {number} slotIndex 0 to 4, 0 to 9 on a 10 + 10 pedal
    * @returns {Promise<{ name: string, lowModel: Uint8Array }>}
    */
   async readCloneSlot(slotIndex, timeoutMs = 8000) {
     if (!connection.isConnected) throw new Error('Pedaliera non connessa.');
-    if (slotIndex < 0 || slotIndex > 4) throw new Error('Indice slot Clone non valido (deve essere tra 1 e 5).');
+    if (!isValidSlot('Clone', slotIndex)) throw new Error(`Indice slot Clone non valido (deve essere tra 1 e ${slotCount('Clone')}).`);
     if (this.isBusyWithPedal()) throw new Error('La pedaliera sta già scrivendo: riprova tra poco.');
     this.rawTransferActive = true;
     try {
@@ -1969,9 +1985,9 @@ export class PresetEngine {
   }
 
   /**
-   * Flash a Clone AMP (NAM / .namb / .clo) directly into pedalboard persistent flash memory (Slot 1 to 5)
+   * Flash a Clone AMP (NAM / .namb / .clo) directly into pedalboard persistent flash memory (Slot 1 to 5, 1 to 10 on a 10 + 10 pedal)
    * Streams chunked SysEx packets with CRC8 directly over Web MIDI / BLE.
-   * @param {number} slotIndex 0 to 4 (representing Clone 1 to 5)
+   * @param {number} slotIndex 0 to 4 (representing Clone 1 to 5), 0 to 9 on a 10 + 10 pedal
    * @param {Uint8Array} binaryData Raw binary profile data (e.g. 2696-byte or converted payload)
    * @param {string} name Slot name (up to 14 chars)
    * @param {Function} [onProgress] Progress callback (current, total, percent)
@@ -1980,8 +1996,8 @@ export class PresetEngine {
     if (!connection.isConnected) {
       throw new Error('Pedaliera non connessa. Collega il cavo USB o Bluetooth.');
     }
-    if (slotIndex < 0 || slotIndex > 4) {
-      throw new Error('Indice slot Clone non valido (deve essere tra 1 e 5).');
+    if (!isValidSlot('Clone', slotIndex)) {
+      throw new Error(`Indice slot Clone non valido (deve essere tra 1 e ${slotCount('Clone')}).`);
     }
 
     // Build the verified 2,770-byte hardware payload (74-byte slot header + 2,696-byte Low Model)

@@ -136,6 +136,7 @@ export class VirtualPedal {
   }
 
   respond(payload, delay = 1) {
+    if (this.deaf) return; // USB link stalled: the pedal plays on but sends nothing back
     const { P, connection } = this.site;
     const frames = P.buildStreamingFlashPackets(payload);
     setTimeout(() => {

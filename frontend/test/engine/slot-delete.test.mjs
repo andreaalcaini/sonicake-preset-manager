@@ -79,3 +79,39 @@ describe('eliminazione su una pedaliera 10 + 10', () => {
     resetSlotCounts();
   });
 });
+
+describe('controlli prima di eliminare', () => {
+  let pedal;
+  before(async () => {
+    const { resetSlotCounts } = await import('../../src/core/user-slots.js');
+    resetSlotCounts();
+    pedal = new VirtualPedal(site, 'usb', { commitMs: 200 });
+    pedal.attach();
+    await E.syncCloneAmpNames();
+    await E.syncUserIRNames();
+  });
+
+  it('pedaliera che non risponde via USB: nessun comando di eliminazione inviato', async () => {
+    pedal.deaf = true;
+    const deletes = pedal.deletes.length;
+    await assert.rejects(E.deleteSlotOnPedal('Clone', 0), /non risponde/);
+    pedal.deaf = false;
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(pedal.deletes.length, deletes);
+    assert.ok(!pedal.rawFrames.some(f => f.includes('01010207')), 'nessun 11 27 partito');
+  });
+
+  it('slot usato dal preset attivo: rifiutato prima di inviare', async () => {
+    const saved = { ampMode: E.activePreset.ampMode, fx9: E.activePreset.selectedEffects[9], fx4: E.activePreset.selectedEffects[4] };
+    E.activePreset.ampMode = 'clone';
+    E.activePreset.selectedEffects[9] = 901;
+    E.activePreset.selectedEffects[4] = 416 + 3;
+    const sent = pedal.rawFrames.length;
+    await assert.rejects(E.deleteSlotOnPedal('Clone', 0), /preset attivo/);
+    await assert.rejects(E.deleteSlotOnPedal('IR', 3), /preset attivo/);
+    assert.equal(pedal.rawFrames.length, sent);
+    Object.assign(E.activePreset, { ampMode: saved.ampMode });
+    E.activePreset.selectedEffects[9] = saved.fx9;
+    E.activePreset.selectedEffects[4] = saved.fx4;
+  });
+});

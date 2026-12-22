@@ -916,35 +916,37 @@ export class PresetEngine {
     }
   }
 
+  /** Ask the pedal for the Clone AMP names; resolves true when it answered within 3 s, false otherwise */
   syncCloneAmpNames() {
     return new Promise(async (resolve) => {
-      if (!connection.isConnected) return resolve();
+      if (!connection.isConnected) return resolve(false);
       const timeout = setTimeout(() => {
         this.cloneNameResolve = null;
-        resolve();
+        resolve(false);
       }, 3000);
 
       this.cloneNameResolve = () => {
         clearTimeout(timeout);
         this.cloneNameResolve = null;
-        resolve();
+        resolve(true);
       };
       await connection.writeCommand(REQUEST_CLONE_AMP_NAMES_CMD);
     });
   }
 
+  /** Ask the pedal for the User IR names; resolves true when it answered within 3 s, false otherwise */
   syncUserIRNames() {
     return new Promise(async (resolve) => {
-      if (!connection.isConnected) return resolve();
+      if (!connection.isConnected) return resolve(false);
       const timeout = setTimeout(() => {
         this.irNameResolve = null;
-        resolve();
+        resolve(false);
       }, 3000);
 
       this.irNameResolve = () => {
         clearTimeout(timeout);
         this.irNameResolve = null;
-        resolve();
+        resolve(true);
       };
       await connection.writeCommand(REQUEST_USER_IR_NAMES_CMD);
     });
@@ -1913,6 +1915,7 @@ export class PresetEngine {
     if (!name) throw new Error('Nome non valido.');
     if (!isValidSlot(type, idx)) throw new Error(`Slot non valido: la pedaliera ha ${slotCount(type)} slot ${type === 'Clone' ? 'Clone' : 'IR'}.`);
     const label = type === 'Clone' ? `Clone AMP ${idx + 1}` : `User IR ${idx + 1}`;
+    await this.ensurePedalAnswers(type);
     connection.log(`Rinomina ${label} in "${name}"...`, 'info');
     this.pedalWrites = (this.pedalWrites || 0) + 1;
     try {
@@ -1933,6 +1936,27 @@ export class PresetEngine {
     }
   }
 
+  /** True when the active preset plays this Clone AMP / User IR slot */
+  isSlotInActivePreset(type, idx) {
+    const p = this.activePreset || {};
+    const fx = p.selectedEffects || {};
+    return type === 'Clone'
+      ? p.ampMode === 'clone' && Number(fx[9]) === CLONE_BASE + idx
+      : Number(fx[4]) === IR_BASE + idx;
+  }
+
+  /**
+   * Before a slot write that only sends one frame (rename, delete): read the names of that slot type and go on
+   * only if the pedal answers. A stalled USB link (see bridge.js) would otherwise swallow the command silently.
+   */
+  async ensurePedalAnswers(type) {
+    const answered = type === 'Clone' ? await this.syncCloneAmpNames() : await this.syncUserIRNames();
+    if (!answered) {
+      connection.log('La pedaliera non risponde alla lettura dei nomi: nessun comando inviato.', 'warning');
+      throw new Error('La pedaliera non risponde: stacca e riattacca il cavo USB (o spegni e riaccendi la pedaliera), poi riprova. Non è stato inviato nulla.');
+    }
+  }
+
   /**
    * Clear a Clone AMP / User IR slot on the pedal (buildSlotDeletePayload, 1 frame paced on the ACK), then read
    * the names until the pedal reports the slot empty ("Empty" for Clone, "User IR n" for IR).
@@ -1944,6 +1968,10 @@ export class PresetEngine {
     if (this.isBusyWithPedal()) throw new Error('La pedaliera sta già scrivendo: riprova tra poco.');
     const label = type === 'Clone' ? `Clone AMP ${idx + 1}` : `User IR ${idx + 1}`;
     const empty = type === 'Clone' ? `Slot ${idx + 1} (Libero)` : `User IR ${idx + 1}`;
+    if (this.isSlotInActivePreset(type, idx)) {
+      throw new Error(`il preset attivo usa ${label}: passa a un preset che non lo usa, poi riprova.`);
+    }
+    await this.ensurePedalAnswers(type);
     connection.log(`Elimino ${label}...`, 'info');
     this.pedalWrites = (this.pedalWrites || 0) + 1;
     try {

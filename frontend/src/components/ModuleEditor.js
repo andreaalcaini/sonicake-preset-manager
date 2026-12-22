@@ -14,6 +14,9 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 const desktopQuery = window.matchMedia('(min-width: 1024px)');
 
+/** Whole numbers, or tenths for the parameters with a 0.1 step (Rate in Hz) */
+const roundToStep = (value, step) => (parseFloat(step) < 1 ? Math.round(value * 10) / 10 : Math.round(value));
+
 export class ModuleEditor {
   constructor(containerElement) {
     this.container = containerElement;
@@ -190,7 +193,7 @@ export class ModuleEditor {
     return `
       <div class="sl-param slider-control" data-module-id="${moduleId}" data-alg-id="${param.algId}" data-min="${min}" data-max="${max}">
         <span class="sl-param-label" title="${param.name}">${param.name}</span>
-        <input type="range" class="sl-range white param-slider" min="${min}" max="${max}" step="1" value="${val}" style="--fill:${fill}%">
+        <input type="range" class="sl-range white param-slider" min="${min}" max="${max}" step="${param.step || 1}" value="${val}" style="--fill:${fill}%">
         <span class="sl-param-val">${val}${param.unit ? param.unit : ''}</span>
       </div>
     `;
@@ -396,7 +399,7 @@ export class ModuleEditor {
     const defaultVal = param.defaultValue !== undefined ? param.defaultValue : (Number.isInteger(min) && Number.isInteger(max) ? Math.round((min + max) / 2) : parseFloat(((min + max) / 2).toFixed(1)));
 
     return `
-      <div class="knob-control" data-module-id="${moduleId}" data-alg-id="${param.algId}" data-min="${min}" data-max="${max}" data-default="${defaultVal}" data-val="${val}">
+      <div class="knob-control" data-module-id="${moduleId}" data-alg-id="${param.algId}" data-min="${min}" data-max="${max}" data-step="${param.step || 1}" data-default="${defaultVal}" data-val="${val}">
         <span class="knob-label" title="Doppio clic o Alt+Clic per ripristinare al centro (ore 12)">${param.name}</span>
         
         <div class="rotary-knob" data-alg-id="${param.algId}" title="Doppio clic o Alt+Clic per ripristinare al centro (ore 12)">
@@ -452,7 +455,7 @@ export class ModuleEditor {
       slider.addEventListener('touchend', end);
       slider.addEventListener('change', end);
       slider.addEventListener('input', () => {
-        const v = parseInt(slider.value, 10);
+        const v = parseFloat(slider.value);
         slider.style.setProperty('--fill', `${max > min ? ((v - min) / (max - min)) * 100 : 0}%`);
         if (valEl) valEl.textContent = v;
         presetEngine.setParameter(modId, algId, v);
@@ -726,7 +729,7 @@ export class ModuleEditor {
   }
 
   updateKnobValue(knobCtrl, value) {
-    const roundVal = Math.round(value);
+    const roundVal = roundToStep(value, knobCtrl.dataset.step);
     knobCtrl.dataset.val = roundVal;
 
     const modId = parseInt(knobCtrl.dataset.moduleId, 10);
@@ -767,7 +770,7 @@ export class ModuleEditor {
 
     const valDisplay = knobCtrl.querySelector('.knob-value-display');
     if (valDisplay && !valDisplay.querySelector('input')) {
-      valDisplay.textContent = Math.round(value);
+      valDisplay.textContent = roundToStep(value, knobCtrl.dataset.step);
     }
   }
 

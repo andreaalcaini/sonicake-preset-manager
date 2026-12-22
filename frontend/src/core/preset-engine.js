@@ -484,7 +484,7 @@ export class PresetEngine {
       case 'param': {
         if (push.block > 9 || !Number.isFinite(push.value)) return;
         if (!a.parameters[push.block]) a.parameters[push.block] = {};
-        a.parameters[push.block][push.param] = Math.round(push.value);
+        a.parameters[push.block][push.param] = this.roundToParamStep(push.block, push.param, push.value);
         connection.log(`Dalla pedaliera: ${name(push.block)} parametro ${push.param} = ${Math.round(push.value * 100) / 100}`, 'info');
         this.scheduleRemoteRedraw();
         return;
@@ -1145,11 +1145,18 @@ export class PresetEngine {
     }
   }
 
+  /** Round to what the parameter accepts: whole numbers, or tenths (Rate in Hz, step 0.1) */
+  roundToParamStep(moduleId, algId, value) {
+    const effect = MODULE_LIBRARY_DATA.effectLibrary[this.activePreset.selectedEffects[moduleId]];
+    const step = effect?.alg?.find((p) => p.algId === Number(algId))?.step;
+    return step > 0 && step < 1 ? Math.round(Number(value) * 10) / 10 : Math.round(Number(value));
+  }
+
   async setParameter(moduleId, algId, value, syncHardware = true) {
     if (!this.activePreset.parameters[moduleId]) {
       this.activePreset.parameters[moduleId] = {};
     }
-    const numVal = Math.round(Number(value));
+    const numVal = this.roundToParamStep(moduleId, algId, value);
     this.activePreset.parameters[moduleId][algId] = numVal;
     this.markDirty();
     this.emit('stateChange', this.activePreset);

@@ -9,6 +9,10 @@ rilasciato" in una sezione nuova, crea il tag `vX.Y.Z` e fai push del tag.
 
 ## Non ancora rilasciato
 
+- Rate di chorus, flanger, phaser, tremolo e simili si regola a decimi di Hz, senza più arrotondare al numero intero.
+- NAM 1, Scream e una voce del riverbero inviano alla pedaliera il comando giusto.
+- Via Bluetooth il sito segue il cambio di preset fatto sulla pedaliera.
+- Batteria: l'elenco dei 100 ritmi, che era sempre vuoto, compare di nuovo.
 - Preset casuale (menu Altro): effetti e parametri a caso con volumi limitati, solo dal vivo, Annulla per tornare indietro.
 - Impostazioni della pedaliera (menu Altro): volume master e livelli di ingresso, registrazione e monitor letti dalla pedaliera e modificabili.
 - Looper e comandi (menu Altro): looper, tap tempo, CTRL1/CTRL2, accordatore e pedale d'espressione della pedaliera comandati dal sito.

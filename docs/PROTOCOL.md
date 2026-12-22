@@ -34,6 +34,7 @@ F0  crc  total  idx  len  payload…  F7        (ogni campo dopo F0 in nibble)
 
 - **USB**: il frame va così com'è a `MIDIOutput.send()`.
 - **BLE**: davanti al frame ci sono header e timestamp BLE-MIDI (`80 80`). Una notifica può contenere più frame, oppure un frame spezzato su più notifiche. `connection.js` scarta i byte ≥ `0x80` interni e riassembla.
+- **Cambio di preset sulla pedaliera**: Program Change MIDI `C0 pp` (`pp` = slot da 0). Via BLE arriva come `80 80 C0 pp` [P: forma BLE dedotta dallo standard BLE-MIDI, da provare].
 - **Risposte multi-frame**: vengono riassemblate per `total`/`idx`; una risposta incompleta viene scartata dopo 2,5 s di silenzio.
 
 ## 2. Richieste e risposte

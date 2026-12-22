@@ -1,7 +1,7 @@
 # Handoff
 
 **Leggi prima questo**, poi [AGENTS.md](AGENTS.md) (regole), [STRUCTURE.md](STRUCTURE.md) (mappa dei file) e
-l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-22 (Fase 9, ramo feat/slot-10).
+l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-22 (Fase 10).
 
 ## Obiettivo
 
@@ -26,9 +26,7 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
 
 1. **Correzioni trovate dall'app desktop** (riscrivendo il protocollo in Rust):
    - campioni IR: le catture contengono `i32` Q23, il sito scrive `f32` **[P]**;
-   - `HARDWARE_FXID_TO_INTERNAL_ID` sfasata di uno per FX1, FX2 e IR (40 effetti su 109) **[P]**;
-   - voci errate nella libreria comandi: Scream (payload da 10 byte), Clone slot 1 (`0x07000000` invece di
-     `0x0F000000`), RVB algId 5 = 4 **[P]**.
+   - `HARDWARE_FXID_TO_INTERNAL_ID` e le 3 voci errate della libreria comandi sono corrette (Fase 10).
 2. **Prova sulla pedaliera delle funzioni da SmartBox** (tabella sotto), poi correggere ciò che non risponde
    (`12 25` e `12 10` hanno il formato della risposta non catturato).
 3. Ogni correzione al frontend va poi riportata nel desktop con `node tools/sync-web.mjs` (dal repo desktop).
@@ -38,6 +36,7 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
 | Cosa | Come provarla | Stato |
 |---|---|---|
 | Attesa dell'ACK durante il flash (dal 2026-10-18) | Scrivere un Clone e un IR via USB e via BLE, la scrittura deve finire senza errori | [P] |
+| NAM 1, Scream, Rate a decimi, cambio preset via Bluetooth | Le 4 prove della Fase 10 | [P] |
 | Riconoscimento del firmware | Alla connessione, accanto al nome: "CherryPi" o la versione (Fase 2) | [P] |
 | Sincronizzazione dal vivo | Manopole, blocchi, modello, SAVE sulla pedaliera: il sito segue (Fase 3) | [P] |
 | Copia dei Clone (`12 25`) | Catture e memoria → freccia in giù: `.clo` da 2.696 byte, ricaricato suona uguale (Fase 4) | [?] |
@@ -55,6 +54,9 @@ npm run dev        # compiler :8080 + sito https://localhost:5173
 npm test           # pedaliera virtuale, ~15 s
 npm run build
 ```
+
+L'app desktop prova lo stesso frontend con `node tools/autotest/run.mjs` (repository `sonicstudio-desktop`), che lancia
+anche i test di questo repository.
 
 Il test di temporizzazione "pausa minima" a volte fallisce sotto carico in container: rilancialo prima di cercare un
 bug.

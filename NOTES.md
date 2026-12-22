@@ -179,3 +179,22 @@ Fase 6 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   riletti negli slot giusti, suonano dopo il riavvio **[C]**.
 - **Verificato:** 186/186 test (`slot-delete`: USB, BLE, 10 + 10, pedaliera senza risposte, slot in uso).
 - **Da provare:** eliminazione e rinomina negli slot 6-10.
+
+## Fase 10: errori trovati dalle prove automatiche dell'app desktop (2026-12-22)
+
+- **Fatto:**
+  - Libreria comandi, 3 voci su 6.170: NAM 1 (901) aveva id `0x07000000` invece di `0x0F000000`; Scream (201) un payload
+    di 10 byte invece di 14; RVB algId 5 = 4 inviava 2,0.
+  - Rate (passo 0,1 Hz): il valore era arrotondato al numero intero in `setParameter`, nella lettura dalla pedaliera e
+    nell'editor. Ora si tengono i decimi (`roundToParamStep`).
+  - BLE: il Program Change `C0 pp` veniva scartato, quindi via Bluetooth il sito non seguiva il cambio di preset.
+  - Batteria: l'elenco filtrava per un campo inesistente ed era sempre vuoto.
+- **Verificato:** `test/protocol/command-values.test.mjs` controlla ogni voce della libreria (lunghezza, blocco, id e
+  valore), `test/protocol/ble-program-change.test.mjs`, prova dei 100 ritmi in `test:ui`; app desktop con 5 pedaliere
+  virtuali. Il generatore Rust, scritto a parte, produce gli stessi byte per tutta la libreria.
+- **Da provare sulla pedaliera:**
+  1. scegliere NAM 1 dal menu dell'ampli: deve suonare NAM 1 **[P]**;
+  2. DRV → Scream: la pedaliera deve passare a Scream **[P]**;
+  3. un chorus con Rate a 1,5 e poi 1,0: la velocità deve cambiare **[P]**;
+  4. via Bluetooth, cambiare preset con i footswitch: il sito deve seguire **[P]**.
+- **Esito:** —

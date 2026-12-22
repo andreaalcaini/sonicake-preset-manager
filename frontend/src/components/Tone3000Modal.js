@@ -19,7 +19,7 @@ import { presetEngine, SLOT_RENAME_MAX } from '../core/preset-engine.js';
 import { connection } from '../core/connection.js';
 import { CompilerBridgeService } from '../services/compiler-bridge.js';
 import { convertCLOToLowModel } from '../core/protocol.js';
-import { notify, askText } from './ui-feedback.js';
+import { notify, askText, askConfirm } from './ui-feedback.js';
 
 // API terms: identify TONE3000 with "Powered by TONE3000" and link to tone3000.com
 const POWERED_BY = `
@@ -411,6 +411,10 @@ export class Tone3000Modal {
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                       </button>
                       ${connection.isConnected ? `
+                      <button class="btn-slot-delete p-1.5 rounded-lg bg-zinc-800 hover:bg-rose-900/60 text-zinc-400 hover:text-rose-200 transition-colors" data-type="amp" data-slot="${i}" title="Elimina la cattura da questo slot della pedaliera" aria-label="Elimina">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      </button>` : ''}
+                      ${connection.isConnected ? `
                       <button class="btn-slot-backup p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors" data-slot="${i}" title="Salva una copia della cattura (.clo) letta dalla pedaliera" aria-label="Salva una copia">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                       </button>` : ''}
@@ -484,6 +488,10 @@ export class Tone3000Modal {
                       <button class="btn-slot-rename p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors" data-type="cab" data-slot="${i}" title="Rinomina questo slot">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                       </button>
+                      ${connection.isConnected ? `
+                      <button class="btn-slot-delete p-1.5 rounded-lg bg-zinc-800 hover:bg-rose-900/60 text-zinc-400 hover:text-rose-200 transition-colors" data-type="cab" data-slot="${i}" title="Elimina la cattura da questo slot della pedaliera" aria-label="Elimina">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      </button>` : ''}
                     </div>
                   </div>
                 </div>
@@ -1321,6 +1329,38 @@ export class Tone3000Modal {
             confirmed ? 'success' : 'warning');
         } catch (err) {
           notify(`Rinomina non riuscita: ${err.message}`, 'error');
+        }
+        this.render();
+      });
+    });
+
+    // Memory Tab: delete a slot on the pedal (11 27 / 11 23), after a confirmation
+    this.overlay.querySelectorAll('.btn-slot-delete').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const type = btn.dataset.type;
+        const slot = parseInt(btn.dataset.slot, 10);
+        const engineType = type === 'amp' ? 'Clone' : 'IR';
+        const slotLabel = type === 'amp' ? `Slot Clone AMP ${slot + 1}` : `Slot User IR ${slot + 1}`;
+        const currentName = type === 'amp' ? presetEngine.cloneSlotNames[slot] : presetEngine.irSlotNames[slot];
+        if (!connection.isConnected) {
+          notify('Collega la pedaliera via USB o Bluetooth per eliminare lo slot.', 'warning');
+          return;
+        }
+        const ok = await askConfirm({
+          title: `Eliminare ${slotLabel}?`,
+          message: `"${currentName || ''}" viene cancellato dalla pedaliera e lo slot resta vuoto. Si può rimettere solo ricaricando il file. I preset che lo usano restano, ma senza questa cattura.`,
+          confirmLabel: 'Elimina',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          const confirmed = await presetEngine.deleteSlotOnPedal(engineType, slot);
+          notify(confirmed
+            ? `${slotLabel} eliminato.`
+            : `${slotLabel}: comando inviato, ma la pedaliera non mostra ancora lo slot vuoto. Verifica con una sincronizzazione.`,
+            confirmed ? 'success' : 'warning');
+        } catch (err) {
+          notify(`Eliminazione non riuscita: ${err.message}`, 'error');
         }
         this.render();
       });

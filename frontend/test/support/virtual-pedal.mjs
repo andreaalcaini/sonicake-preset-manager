@@ -66,6 +66,7 @@ export class VirtualPedal {
     this.flashPacketsReceived = 0;
     this.rawFrames = []; // every frame received, as uppercase hex (to compare with captures)
     this.renames = [];
+    this.deletes = [];
     const userNames = ['APP TEST', 'Creamy OD', 'Pure Clean', 'Creamy OD', 'Dark Wave', 'Pure Clean', 'Metal Riff'];
     this.presets = Array.from({ length: 100 }, (_, i) => {
       const name = i < 50 ? (userNames[i] || `User${i + 1}`) : `Fact${i - 49}`;
@@ -290,6 +291,16 @@ export class VirtualPedal {
       if (p[1] === 0x11 && p.length >= 10) {
         const tag = p[2] | (p[3] << 8) | (p[4] << 16) | (p[5] << 24);
         this.globals[tag] = new DataView(Uint8Array.from(p.slice(6, 10)).buffer).getInt32(0, true);
+      }
+      if ((p[1] === 0x27 || p[1] === 0x23) && !busy) {
+        // Slot delete (11 27 Clone / 11 23 IR + model id u32 LE, from the MCU code)
+        const kind = p[1] === 0x27 ? 'clone' : 'ir';
+        const tail = kind === 'clone' ? [0x00, 0x00, 0x0F] : [0x00, 0x10, 0x0A];
+        if (p.length !== 6 || p[3] !== tail[0] || p[4] !== tail[1] || p[5] !== tail[2]) { this.errors.push(`eliminazione ${kind} con id sbagliato`); return this.ack(1); }
+        if (p[2] >= this.slots) { this.errors.push(`eliminazione ${kind} ${p[2] + 1} su una pedaliera con ${this.slots} slot`); return this.ack(1); }
+        this.deletes.push({ kind, slot: p[2] });
+        (kind === 'clone' ? this.clone : this.ir)[p[2]] = { name: kind === 'clone' ? '' : `User IR ${p[2] + 1}`, used: 0 };
+        if (kind === 'clone') this.cloneData[p[2]] = null;
       }
       if (p[1] === 0x4A) this.presets[p[2]].name = ascii(Uint8Array.from(p.slice(6, 16)));
       if (this.cfw05 && p[1] >= 0x3B && p[1] <= 0x3E) this.errors.push(`scrittura CherryPi 11 ${p[1].toString(16)} inviata al CFW 0.5`);

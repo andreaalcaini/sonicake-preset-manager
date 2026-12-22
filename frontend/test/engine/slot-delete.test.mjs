@@ -1,0 +1,61 @@
+/**
+ * Clearing Clone AMP / User IR slots (11 27 / 11 23 + model id u32 LE, from the stock MCU code, not captured).
+ * Against the virtual pedal, USB and BLE: one 6-byte frame, ACK paced, only the chosen slot changes.
+ */
+import { describe, it, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { installBrowserStubs, loadSite, VirtualPedal } from '../support/virtual-pedal.mjs';
+
+let site, E, P;
+before(async () => {
+  installBrowserStubs();
+  site = await loadSite();
+  ({ engine: E, P } = site);
+  site.connection.log = () => {};
+});
+
+describe('messaggio di eliminazione (protocollo)', () => {
+  it('NAM 3 = 11 27 02 00 00 0F, IR 3 = 11 23 02 00 10 0A, stesso id della rinomina', () => {
+    assert.deepEqual(Array.from(P.buildSlotDeletePayload('Clone', 2)), [0x11, 0x27, 0x02, 0x00, 0x00, 0x0F]);
+    assert.deepEqual(Array.from(P.buildSlotDeletePayload('IR', 2)), [0x11, 0x23, 0x02, 0x00, 0x10, 0x0A]);
+    assert.deepEqual(Array.from(P.buildSlotRenamePayload('IR', 2, 'x').slice(2, 6)), [0x02, 0x00, 0x10, 0x0A]);
+    assert.equal(P.buildStreamingFlashPackets(P.buildSlotDeletePayload('Clone', 2)).length, 1);
+  });
+});
+
+for (const transport of ['usb', 'ble']) {
+  describe(`eliminazione sulla pedaliera (${transport})`, () => {
+    let pedal;
+    before(async () => {
+      pedal = new VirtualPedal(site, transport, { commitMs: 200 });
+      pedal.attach();
+      await E.syncCloneAmpNames();
+      await E.syncUserIRNames();
+    });
+
+    it('NAM: solo lo slot scelto diventa vuoto, gli altri e i preset restano', async () => {
+      const presetsBefore = JSON.stringify(pedal.presets.map(p => p.name));
+      assert.equal(E.cloneSlotNames[1], 'Brit Crunch');
+      assert.equal(await E.deleteSlotOnPedal('Clone', 1), true);
+      assert.deepEqual(pedal.deletes.at(-1), { kind: 'clone', slot: 1 });
+      assert.equal(E.cloneSlotNames[1], 'Slot 2 (Libero)');
+      assert.equal(E.cloneSlotNames[0], 'Marshall 1959BJA');
+      assert.equal(JSON.stringify(pedal.presets.map(p => p.name)), presetsBefore);
+      assert.equal(pedal.flashes.length, 0);
+      assert.deepEqual(pedal.errors, []);
+    });
+
+    it('IR: lo slot torna "User IR n"', async () => {
+      assert.equal(await E.deleteSlotOnPedal('IR', 0), true);
+      assert.deepEqual(pedal.deletes.at(-1), { kind: 'ir', slot: 0 });
+      assert.equal(E.irSlotNames[0], 'User IR 1');
+      assert.deepEqual(pedal.errors, []);
+    });
+
+    it('slot 6 su una pedaliera 5 + 5: rifiutato prima di inviare', async () => {
+      const sent = pedal.rawFrames.length;
+      await assert.rejects(E.deleteSlotOnPedal('Clone', 5), /5 slot/);
+      assert.equal(pedal.rawFrames.length, sent);
+    });
+  });
+}

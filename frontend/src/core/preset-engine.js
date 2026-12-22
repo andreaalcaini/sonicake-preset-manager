@@ -24,6 +24,7 @@ import {
   buildIRPayload,
   buildClonePayload,
   buildSlotRenamePayload,
+  buildSlotDeletePayload,
   buildCloneReadRequest,
   decodeGlobalSettings,
   parseCloneReadback,
@@ -1925,6 +1926,41 @@ export class PresetEngine {
       connection.log(confirmed
         ? `${label} rinominato in "${name}".`
         : `${label}: la pedaliera non ha ancora confermato il nuovo nome, verifica con una sincronizzazione.`,
+        confirmed ? 'success' : 'warning');
+      return confirmed;
+    } finally {
+      this.pedalWrites--;
+    }
+  }
+
+  /**
+   * Clear a Clone AMP / User IR slot on the pedal (buildSlotDeletePayload, 1 frame paced on the ACK), then read
+   * the names until the pedal reports the slot empty ("Empty" for Clone, "User IR n" for IR).
+   * @returns {Promise<boolean>} true when the pedal reports the slot empty
+   */
+  async deleteSlotOnPedal(type, idx) {
+    if (!connection.isConnected) throw new Error('Collega la pedaliera per eliminare lo slot.');
+    if (!isValidSlot(type, idx)) throw new Error(`Slot non valido: la pedaliera ha ${slotCount(type)} slot ${type === 'Clone' ? 'Clone' : 'IR'}.`);
+    if (this.isBusyWithPedal()) throw new Error('La pedaliera sta già scrivendo: riprova tra poco.');
+    const label = type === 'Clone' ? `Clone AMP ${idx + 1}` : `User IR ${idx + 1}`;
+    const empty = type === 'Clone' ? `Slot ${idx + 1} (Libero)` : `User IR ${idx + 1}`;
+    connection.log(`Elimino ${label}...`, 'info');
+    this.pedalWrites = (this.pedalWrites || 0) + 1;
+    try {
+      await this.streamFlashPackets(buildStreamingFlashPackets(buildSlotDeletePayload(type, idx)));
+      const confirmed = await this.waitForSlotCommit(type, idx, empty);
+      if (confirmed) {
+        // The slot keeps no origin (TONE3000 metadata) once it is empty
+        (type === 'Clone' ? this.cloneSlotNames : this.irSlotNames)[idx] = empty;
+        const meta = type === 'Clone' ? this.cloneSlotMetadata : this.irSlotMetadata;
+        if (meta) meta[idx] = null;
+        const lib = MODULE_LIBRARY_DATA.effectLibrary[(type === 'Clone' ? CLONE_BASE : IR_BASE) + idx];
+        if (lib) lib.name = empty;
+        this.emit?.('stateChange');
+      }
+      connection.log(confirmed
+        ? `${label} eliminato.`
+        : `${label}: la pedaliera non ha ancora mostrato lo slot vuoto, verifica con una sincronizzazione.`,
         confirmed ? 'success' : 'warning');
       return confirmed;
     } finally {

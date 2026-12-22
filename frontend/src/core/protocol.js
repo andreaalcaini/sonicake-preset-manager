@@ -788,6 +788,18 @@ export function buildSlotRenamePayload(type, slotIndex, name) {
 }
 
 /**
+ * Clear a Clone AMP / User IR slot: `11 27` (Clone) or `11 23` (IR) + the slot's model id u32 LE, the same 4 bytes
+ * as the rename (`<slot> 00 00 0F` / `<slot> 00 10 0A`), no name: 6 bytes, 1 frame, ACK `14 08 00`.
+ * From the stock V1.0.6 MCU code [P]: the handlers 0x6315c / 0x63130 read the u32 at payload + 2, look the slot up
+ * by id and send the DSP delete (0x7003 Clone, 0x2003 IR); the slot then reads "Empty" / "User IR n". Only that
+ * slot: presets U01-U50 are not touched. Not captured from Sonicake Manager.
+ */
+export function buildSlotDeletePayload(type, slotIndex) {
+  const isClone = type === 'Clone';
+  return Uint8Array.from([0x11, isClone ? 0x27 : 0x23, clampSlot(type, slotIndex), 0x00, isClone ? 0x00 : 0x10, isClone ? 0x0F : 0x0A]);
+}
+
+/**
  * Build 2,770-byte Clone AMP hardware payload for the pedal persistent Flash memory
  * Verified 100% byte-for-byte against Sonicake Manager hardware stream.
  * @param {number} slotIndex 0 to 4 (representing Clone AMP 1 to 5), 0 to 9 on a 10 + 10 pedal

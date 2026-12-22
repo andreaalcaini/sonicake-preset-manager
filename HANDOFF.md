@@ -1,7 +1,7 @@
 # Handoff
 
 **Leggi prima questo**, poi [AGENTS.md](AGENTS.md) (regole), [STRUCTURE.md](STRUCTURE.md) (mappa dei file) e
-l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-17 (Fase 8).
+l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-22 (Fase 9, ramo feat/slot-10).
 
 ## Obiettivo
 

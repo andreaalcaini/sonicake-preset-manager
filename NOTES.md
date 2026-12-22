@@ -165,3 +165,17 @@ Fase 6 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   forte, nessun fischio di feedback, la pedaliera resta reattiva; Annulla deve riportare il suono di prima.
 - **Esito:** —
 
+
+## Fase 9: eliminare uno slot NAM/IR e prova del 10 + 10 test2 (2026-12-22, ramo feat/slot-10)
+
+- **Eliminazione:** `buildSlotDeletePayload` = `11 27` (Clone) / `11 23` (IR) + id u32 LE dello slot, come la
+  rinomina, 6 byte, dal codice MCU V1.0.6. `deleteSlotOnPedal` con pulsante Elimina nella Memoria e conferma; prima
+  rilegge i nomi (pedaliera muta → niente invio) e rifiuta lo slot usato dal preset attivo. Anche la rinomina fa la
+  lettura di prova.
+- **Prova sulla pedaliera di Andrea** (app desktop, stesso codice): NAM 3 e IR 3 eliminati, ACK `14 08 00` e
+  notifica `12 1B 04`, slot letti vuoti anche dopo flash e riavvio **[C]**.
+- **Build CherryPi 10 + 10 test2:** liste dei nomi da 172 byte, catalogo ancora 0.37: riconosciuta come 10 + 10
+  dalla lista dei nomi **[C]**. NAM nello slot 8 (146 pacchetti) e IR nello slot 9 (112) scritti con tutti gli ACK,
+  riletti negli slot giusti, suonano dopo il riavvio **[C]**.
+- **Verificato:** 186/186 test (`slot-delete`: USB, BLE, 10 + 10, pedaliera senza risposte, slot in uso).
+- **Da provare:** eliminazione e rinomina negli slot 6-10.

@@ -4,7 +4,7 @@
  * BPM slider, Tap Tempo with LED flasher, and built-in Web Audio rhythm generator.
  */
 
-import { DRUM_PATTERNS } from '../data/drum-patterns.js';
+import { DRUM_PATTERNS, DRUM_STYLES } from '../data/drum-patterns.js';
 import { connection } from '../core/connection.js';
 
 export class DrumMachineModal {
@@ -14,7 +14,7 @@ export class DrumMachineModal {
     this.bpm = 120;
     this.volume = 80;
     this.currentCategory = 'Rock';
-    this.selectedPatternId = 1;
+    this.selectedPatternId = 0;
 
     // Tap tempo tracking
     this.tapTimes = [];
@@ -69,7 +69,7 @@ export class DrumMachineModal {
     }
 
     this.scheduler();
-    connection.log(`Drum Machine started: Pattern #${this.selectedPatternId} @ ${this.bpm} BPM`, 'info');
+    connection.log(`Drum Machine started: Pattern ${this.selectedPatternId + 1} @ ${this.bpm} BPM`, 'info');
   }
 
   stopPlayback() {
@@ -242,8 +242,9 @@ export class DrumMachineModal {
   // --- Rendering ---
 
   render() {
-    const categories = ['Rock', 'Pop', 'Blues', 'Jazz', 'Funk', 'Electronic', 'World', 'Metronome'];
-    const patterns = DRUM_PATTERNS.filter(p => p.category === this.currentCategory);
+    const categories = DRUM_STYLES.map(s => s.name);
+    const style = DRUM_STYLES.find(s => s.name === this.currentCategory)?.id;
+    const patterns = DRUM_PATTERNS.filter(p => p.style === style);
 
     this.overlay.innerHTML = `
       <div class="w-full max-w-xl bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
@@ -313,8 +314,8 @@ export class DrumMachineModal {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto p-2 bg-zinc-950/40 border border-zinc-800 rounded-xl">
             ${patterns.map(pat => `
               <div class="drum-pattern-item p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${pat.id === this.selectedPatternId ? 'bg-amber-500/15 border-amber-500/50 text-white font-bold' : 'bg-zinc-900/40 border-zinc-800/80 hover:bg-zinc-800/60 text-zinc-300'}" data-id="${pat.id}" data-bpm="${pat.defaultBpm}">
-                <span class="text-xs truncate">#${pat.id} ${pat.name}</span>
-                <span class="text-[10px] font-mono text-zinc-400 px-1.5 py-0.5 rounded bg-zinc-950/60 border border-zinc-800 shrink-0 ml-2">${pat.timeSignature}</span>
+                <span class="text-xs truncate">${pat.name}</span>
+                <span class="text-[10px] font-mono text-zinc-400 px-1.5 py-0.5 rounded bg-zinc-950/60 border border-zinc-800 shrink-0 ml-2">${pat.timeSig}</span>
               </div>
             `).join('')}
           </div>

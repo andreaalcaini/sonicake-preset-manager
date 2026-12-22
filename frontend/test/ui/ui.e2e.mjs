@@ -278,6 +278,24 @@ for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smar
       }
     });
 
+    it('la batteria elenca tutti i 100 ritmi, divisi per stile', async () => {
+      const styles = await page.evaluate(async () => {
+        document.getElementById('btnOpenDrums').click();
+        const ov = document.getElementById('drumModalOverlay');
+        const names = [...ov.querySelectorAll('.drum-cat-btn')].map(b => b.dataset.cat);
+        const styles = names.map(cat => {
+          ov.querySelector(`.drum-cat-btn[data-cat="${cat}"]`).click();
+          return { cat, items: [...ov.querySelectorAll('.drum-pattern-item')].map(i => i.textContent) };
+        });
+        ov.querySelector('.modal-close-btn').click();
+        return styles;
+      });
+      for (const { cat, items } of styles) assert.ok(items.length > 0, `${cat}: nessun ritmo`);
+      const all = styles.flatMap(s => s.items);
+      assert.equal(all.length, 100);
+      assert.ok(all.every(t => !t.includes('undefined')), all.find(t => t.includes('undefined')));
+    });
+
     it('TONE3000 senza accesso: presentazione, nessuna richiesta, mai il vecchio accesso', async () => {
       await page.evaluate(() => { localStorage.removeItem('sonicake_t3k_tokens'); localStorage.removeItem('sonicake_t3k_user'); });
       network.legacyCalls = 0;

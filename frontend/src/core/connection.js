@@ -402,8 +402,11 @@ export class SonicakeConnection {
     for (const b of data) {
       if (b === 0xF0) {
         this.bleBuffer = [b];
+        this.bleProgramChange = false;
       } else if (this.bleBuffer.length === 0) {
-        continue; // header / timestamp before a frame
+        // Outside a SysEx: header, timestamp, or a Program Change (C0 pp, preset changed on the pedal)
+        if (this.bleProgramChange && b < 0x80) this.handleUsbMidiMessage({ data: Uint8Array.of(0xC0, b) });
+        this.bleProgramChange = b === 0xC0;
       } else if (b === 0xF7) {
         this.bleBuffer.push(b);
         const frame = Uint8Array.from(this.bleBuffer);

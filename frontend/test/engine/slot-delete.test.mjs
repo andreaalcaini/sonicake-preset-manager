@@ -59,3 +59,23 @@ for (const transport of ['usb', 'ble']) {
     });
   });
 }
+
+describe('eliminazione su una pedaliera 10 + 10', () => {
+  it('slot 10: id 09 00 00 0F (NAM) e 09 00 10 0A (IR), come nella build 10 + 10', async () => {
+    const { resetSlotCounts } = await import('../../src/core/user-slots.js');
+    resetSlotCounts();
+    const pedal = new VirtualPedal(site, 'usb', { commitMs: 200, slots10: true });
+    pedal.attach();
+    await E.syncCloneAmpNames();
+    await E.syncUserIRNames();
+    assert.equal(E.cloneSlotNames.length, 10);
+    assert.equal(E.cloneSlotNames[9], 'Tenth Amp');
+    assert.deepEqual(Array.from(P.buildSlotDeletePayload('Clone', 9)), [0x11, 0x27, 0x09, 0x00, 0x00, 0x0F]);
+    assert.deepEqual(Array.from(P.buildSlotDeletePayload('IR', 9)), [0x11, 0x23, 0x09, 0x00, 0x10, 0x0A]);
+    assert.equal(await E.deleteSlotOnPedal('Clone', 9), true);
+    assert.deepEqual(pedal.deletes.at(-1), { kind: 'clone', slot: 9 });
+    assert.equal(E.cloneSlotNames[9], 'Slot 10 (Libero)');
+    assert.deepEqual(pedal.errors, []);
+    resetSlotCounts();
+  });
+});

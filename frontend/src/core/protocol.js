@@ -970,6 +970,28 @@ export const HARDWARE_FXID_TO_INTERNAL_ID = {
 };
 
 /**
+ * FX1, FX2, IR and DLY: the table above is off by one against the model library (no TWD-P 1x10, an extra
+ * Bass 4x10, FX2 at 6xx). U02 on Andrea's pedal (2026-12-22) has IR 0x0A00001B, TWD 2x12 on the pedal's display
+ * [C] but read as Voks 1x12, and DLY 0x0B000014 (Analog) not found at all. The ids of these blocks come from the
+ * model select commands of the library (11 47 ... model id u32 LE), the same ids the app sends to the pedal.
+ */
+(function fixIdsFromCommandLibrary() {
+  const fixed = (fx) => (fx >= 101 && fx <= 199) || (fx >= 401 && fx <= 415) || (fx >= 600 && fx <= 799);
+  for (const [id, fx] of Object.entries(HARDWARE_FXID_TO_INTERNAL_ID)) if (fixed(fx)) delete HARDWARE_FXID_TO_INTERNAL_ID[id];
+  for (const cmds of Object.values(COMMAND_LIBRARY_DATA.effectTypes || {})) {
+    for (const [fxKey, hex] of Object.entries(cmds)) {
+      const fx = Number(fxKey);
+      if (!fixed(fx) || typeof hex !== 'string') continue;
+      const h = hex.replace(/^8080/i, '');
+      const by = (k) => (parseInt(h.substr(2 + k * 2, 2), 16) << 4) | parseInt(h.substr(4 + k * 2, 2), 16);
+      const p = Array.from({ length: by(6) }, (_, i) => by(8 + 2 * i));
+      if (p.length < 14 || p[0] !== 0x11 || p[1] !== 0x47) continue;
+      HARDWARE_FXID_TO_INTERNAL_ID[(p[10] | (p[11] << 8) | (p[12] << 16) | (p[13] << 24)) >>> 0] = fx;
+    }
+  }
+})();
+
+/**
  * Decode native hardware 476-byte preset dump returned by the pedal
  * @param {string|Uint8Array} payloadBytesOrHex
  * @returns {object} Decoded preset structure (states, order, ampMode, selectedEffects)

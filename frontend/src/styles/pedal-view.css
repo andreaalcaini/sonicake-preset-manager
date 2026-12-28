@@ -1,6 +1,6 @@
 /* Pedaliera interattiva (PedalView.js) */
 .pv { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-height: 100%; }
-.pv-pedal { position: relative; width: min(100%, 1080px, (100dvh - 90px) * 1.225); filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.65)); }
+.pv-pedal { position: relative; width: min(100%, 1080px, (100dvh - var(--below, 90px)) * 1.225); filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.65)); }
 .pv-art { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
 /* Display: 500,192 317x254 in the 1328x1084 drawing */
 .pv-screen { position: absolute; left: 37.65%; top: 17.71%; width: 23.87%; height: 23.43%; cursor: pointer; }
@@ -43,3 +43,15 @@
   .pv-close { top: -6px; }
 }
 @media (prefers-reduced-motion: reduce) { .pv * { transition: none !important; } }
+
+/* CherryPi: footswitch LEDs in the colour set on the pedal */
+.cherry .pv-ring { fill: color-mix(in srgb, var(--fs) 72%, #fff); }
+.cherry.linked .pv-ring { opacity: var(--fs-level); }
+.pv-hs { stop-color: #cfd6ff; }
+.cherry .pv-hs { stop-color: var(--fs); }
+.pv-skins { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #b4b4bd; }
+.pv:has(.pv-skins:not([hidden])) { --below: 140px; }
+.pv-skins[hidden] { display: none; }
+.pv-skins button { min-height: 36px; padding: 0 12px; border: 1px solid #3f3f46; border-radius: 9px; background: #18191e; color: #d4d4d8; font-size: 13px; }
+.pv-skins button.on { border-color: #ff8a1f; color: #fff; }
+@media (pointer: coarse) { .pv-skins button { min-height: 44px; } }

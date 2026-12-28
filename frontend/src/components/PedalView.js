@@ -5,9 +5,14 @@
 import { connection } from '../core/connection.js';
 import { presetEngine } from '../core/preset-engine.js';
 import { PedalPanel } from '../core/pedal-panel.js';
+import { firmware, firmwareLabel } from '../core/firmware.js';
+import { cherryPi, FS_COLORS } from '../core/cherrypi.js';
+import { onSlotCountChange, setSlotCounts } from '../core/user-slots.js';
 import { notify } from './ui-feedback.js';
 import { drawScreen, SCREEN_W, SCREEN_H } from './pedal-screen.js';
 
+// Looks that can be tried without a pedal (development page and preview)
+const SKINS = [['stock', 'Originale', 5], ['cherrypi', 'CherryPi', 5], ['cherrypi', 'CherryPi 10+10', 10]];
 const HOLD_MS = 450;
 const BLOCKS = ['NR', 'FX1', 'DRV', 'AMP', 'IR', 'EQ', 'FX2', 'DLY', 'RVB'];
 const DEFAULT_HINT = 'Tocca un blocco per accenderlo o spegnerlo, tienilo premuto per aprirne i parametri. Gira la manopola trascinandola o con la rotella del mouse.';
@@ -76,7 +81,7 @@ const ARTWORK = `
     <linearGradient id="pvKnobTop" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#5a5b5f"/><stop offset=".45" stop-color="#3a3b3e"/><stop offset="1" stop-color="#252628"/></linearGradient>
     <radialGradient id="pvShadow"><stop offset=".55" stop-color="#000" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <linearGradient id="pvRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9e2fb"/><stop offset=".3" stop-color="#d9d0f4"/><stop offset=".55" stop-color="#c3ddf3"/><stop offset=".78" stop-color="#d6f2f4"/><stop offset="1" stop-color="#cfc5ee"/></linearGradient>
-    <radialGradient id="pvHalo"><stop offset=".55" stop-color="#cfd6ff" stop-opacity=".42"/><stop offset="1" stop-color="#cfd6ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pvHalo"><stop class="pv-hs" offset=".55" stop-opacity=".42"/><stop class="pv-hs" offset="1" stop-opacity="0"/></radialGradient>
     <linearGradient id="pvMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dadc"/><stop offset=".22" stop-color="#a5a6a9"/><stop offset=".46" stop-color="#58595c"/><stop offset=".58" stop-color="#47484a"/><stop offset=".8" stop-color="#85868a"/><stop offset="1" stop-color="#b4b5b8"/></linearGradient>
     <radialGradient id="pvMetalEdge"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>
     <radialGradient id="pvShine"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -171,12 +176,15 @@ function grain() {
 export class PedalView {
   /**
    * @param {HTMLElement} overlay
-   * @param {{ onSave: () => void, onDrum: () => void }} actions  windows of the app opened by SAVE and DRUM
+   * @param {{ onSave: () => void, onDrum: () => void, onCherryPi?: () => void, skins?: boolean }} actions  windows of the app opened by SAVE and DRUM,
+   *   and by GLOBAL held on a CherryPi pedal; `skins` adds the choice of the look while no pedal is connected
    */
-  constructor(overlay, { onSave, onDrum }) {
+  constructor(overlay, { onSave, onDrum, onCherryPi = () => {}, skins = false }) {
     this.overlay = overlay;
     this.onSave = onSave;
     this.onDrum = onDrum;
+    this.onCherryPi = onCherryPi;
+    this.skins = skins;
     this.panel = new PedalPanel({ notify });
     this.angle = 0;
     this.build();
@@ -187,9 +195,13 @@ export class PedalView {
     presetEngine.onUserSlotsChange(refresh);
     presetEngine.onGlobalSettings(refresh);
     presetEngine.onPresetListChange(refresh);
+    firmware.onChange(refresh);
+    cherryPi.onChange(refresh);
+    onSlotCountChange(refresh);
     connection.onStatusChange((status) => {
       // The pages of a pedal that is gone cannot be closed on it
       if (!status.isConnected && ['tuner', 'looper'].includes(this.panel.page)) this.panel.page = 'home';
+      if (!status.isConnected) { this.panel.stomp = false; this.panel.macro = -1; }
       refresh();
     });
   }
@@ -214,6 +226,7 @@ export class PedalView {
         <canvas class="pv-lens" width="${SCREEN_W * 4}" height="${SCREEN_H * 4}" aria-hidden="true"></canvas>
         <div class="pv-pedal">${ARTWORK}<canvas class="pv-screen" width="${SCREEN_W * 4}" height="${SCREEN_H * 4}" role="img"></canvas></div>
         <p class="pv-hint">${DEFAULT_HINT}</p>
+        ${this.skins ? `<div class="pv-skins" role="group" aria-label="Prova l’aspetto di un firmware"><span>Prova firmware:</span>${SKINS.map(([, label], i) => `<button data-skin="${i}">${label}</button>`).join('')}</div>` : ''}
       </div>`;
     this.overlay.querySelector('.pv-grain').setAttribute('href', grain());
     this.canvases = [...this.overlay.querySelectorAll('canvas')];
@@ -226,6 +239,15 @@ export class PedalView {
       e.stopPropagation();
       if (this.panel.page === 'home') this.close(); else this.panel.exit();
     });
+
+    this.overlay.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => {
+      const [skin, , slots] = SKINS[b.dataset.skin];
+      this.panel.exit();
+      this.panel.skinPreview = skin;
+      this.panel.stomp = false;
+      setSlotCounts({ Clone: slots, IR: slots });
+      this.refresh();
+    }));
 
     for (const canvas of this.canvases) canvas.addEventListener('click', (e) => this.tapScreen(canvas, e));
 
@@ -241,6 +263,9 @@ export class PedalView {
       block: (el) => panel.toggleBlock(Number(el.dataset.block))
     };
     const hold = {
+      global: () => {
+        if (connection.isConnected && panel.isCherryPi()) { panel.flush(); this.onCherryPi(); } else panel.openGlobal();
+      },
       tuner: () => panel.openPedalPage('looper'),
       block: (el) => panel.editBlock(Number(el.dataset.block))
     };
@@ -362,6 +387,21 @@ export class PedalView {
     this.overlay.querySelector('[data-ctl="global"]').classList.toggle('lit', screen.page === 'global');
     this.overlay.querySelector('.pv').classList.toggle('linked', !!screen.link);
     this.overlay.querySelector('.pv').classList.toggle('looping', screen.page === 'looper');
+    // Look of the firmware: name, ring colours and brightness chosen on a CherryPi pedal
+    const root = this.overlay.querySelector('.pv');
+    const cp = screen.skin === 'cherrypi';
+    root.classList.toggle('cherry', cp);
+    this.overlay.querySelector('.pv-model').textContent = panel.firmwareName();
+    if (cp) {
+      root.style.setProperty('--fs', FS_COLORS[screen.display[screen.stomp ? 'stomp' : 'preset'] - 1][1]);
+      root.style.setProperty('--fs-level', screen.display.led ? 0.55 : 1);
+    }
+    const skins = this.overlay.querySelector('.pv-skins');
+    if (skins) {
+      skins.hidden = connection.isConnected;
+      const active = SKINS.findIndex(([skin, label]) => skin === screen.skin && label.includes('10') === panel.firmwareName().includes('10+10'));
+      skins.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === active));
+    }
     const target = panel.knobTarget();
     const knob = this.overlay.querySelector('.pv-knob');
     knob.setAttribute('aria-valuemin', target.min);
@@ -373,6 +413,10 @@ export class PedalView {
       global: 'Valori uguali per tutti i preset: la pedaliera li salva da sola. EXIT per tornare indietro.',
       tuner: 'L’accordatore è aperto sulla pedaliera: tocca un footswitch o EXIT per chiuderlo.',
       looper: 'Il looper è aperto sulla pedaliera: footswitch sinistro registra, destro play / stop.'
-    }[screen.page] || DEFAULT_HINT;
+    }[screen.page] || (!cp ? DEFAULT_HINT : screen.stomp
+      ? 'Modalità STOMP: i footswitch accendono e spengono i blocchi assegnati. Tocca STOMP sul display per tornare ai preset.'
+      : 'Tocca PRESET sul display per usare i footswitch sui blocchi (STOMP). Tieni premuto GLOBAL per macro, ACID e colori.');
+    const info = connection.isConnected && firmware.info;
+    this.hintEl.title = info ? firmwareLabel(info) : '';
   }
 }

@@ -1,7 +1,9 @@
 /**
- * Display of the drawn pedal: 160 x 128 pixels painted on a canvas with a 5 x 7 bitmap font.
+ * Display of the drawn pedal, in the look of its firmware (stock or CherryPi): 160 x 128 pixels painted on a canvas with a 5 x 7 bitmap font.
  * drawScreen() returns the areas that can be tapped.
  */
+import { FOCUS_COLORS, GRADIENTS } from '../core/cherrypi.js';
+
 export const SCREEN_W = 160;
 export const SCREEN_H = 128;
 
@@ -16,6 +18,11 @@ const FONT = ('0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462
   + '7C04780478 7C08040478 3844444438 FC18242418 18242418FC 7C08040408 4854545424 04043F4424 3C4040207C 1C2040201C 3C4030403C '
   + '4428102844 4C9090907C 4464544C44 0008364100 0000770000 0041360800 0201020402')
   .split(' ').map(g => g.match(/../g).map(h => parseInt(h, 16)));
+
+// One colour per block on CherryPi
+const BLOCK_COLORS = ['#e8eaee', '#4d7dff', '#ff4d43', '#ff7f32', '#ffd23e', '#43e06a', '#27c79a', '#35c3f0', '#b061ff'];
+const BLOCK_TAGS = ['NR', 'F1', 'DR', 'AM', 'IR', 'EQ', 'F2', 'DL', 'RV'];
+const shade = (hex, f) => `#${[1, 3, 5].map(o => Math.round(parseInt(hex.slice(o, o + 2), 16) * f).toString(16).padStart(2, '0')).join('')}`;
 
 const ORANGE = '#ff9a1f';
 const WHITE = '#f4f6f8';
@@ -32,12 +39,12 @@ export function drawScreen(ctx, s) {
   /** Rounded by one pixel, like the pedal's own graphics */
   const panel = (x, y, w, h, color) => { box(x + 1, y, w - 2, h, color); box(x, y + 1, w, h - 2, color); };
   const width = (t, sx = 1) => ascii(t).length * 6 * sx - sx;
-  const text = (str, x, y, color, sx = 1, sy = sx) => {
+  const text = (str, x, y, color, sx = 1, sy = sx, gap = 0) => {
     ctx.fillStyle = color;
     [...ascii(str)].forEach((c, i) => {
       const glyph = FONT[c.charCodeAt(0) - 32] || FONT[31];
       glyph.forEach((col, k) => {
-        for (let b = 0; b < 8; b++) if (col >> b & 1) ctx.fillRect(x + (i * 6 + k) * sx, y + b * sy, sx, sy);
+        for (let b = 0; b < 8; b++) if (col >> b & 1) ctx.fillRect(x + (i * 6 + k) * sx, y + b * sy, sx - gap, sy - gap);
       });
     });
   };
@@ -51,6 +58,90 @@ export function drawScreen(ctx, s) {
   };
 
   box(0, 0, SCREEN_W, SCREEN_H, '#000');
+
+  if (s.skin === 'cherrypi' && ['home', 'edit', 'global'].includes(s.page)) {
+    const focus = FOCUS_COLORS[s.display.focus][1];
+    /** Large text made of separate dots; smaller when it does not fit */
+    const dots = (str, y, color) => {
+      const t = fit(str, 26);
+      const n = t.length <= 6 ? 4 : t.length <= 8 ? 3 : t.length <= 13 ? 2 : 1;
+      text(t, Math.round(80 - width(t, n) / 2), y + Math.round((28 - n * 7) / 2), color, n, n, n > 2 ? 1 : n > 1 ? 0.5 : 0);
+    };
+    /** Column or row of dots filled up to `part` (0-1) */
+    const meter = (x, y, w, h, part, color, vertical) => {
+      const n = Math.floor((vertical ? h : w) / 3);
+      for (let i = 0; i < n; i++) {
+        const c = i < Math.round(part * n) ? color : shade(color, 0.28);
+        if (vertical) box(x, y + h - (i + 1) * 3, w, 2, c); else box(x + i * 3, y, 2, h, c);
+      }
+    };
+    const part = (r) => (r.value === null || r.max <= r.min ? 0 : (r.value - r.min) / (r.max - r.min));
+
+    if (s.page === 'home') {
+      const base = shade(GRADIENTS[s.display.gradient][1], (s.display.shade + 1) / 8);
+      const g = ctx.createLinearGradient(0, 0, 0, SCREEN_H);
+      g.addColorStop(0, '#000000'); g.addColorStop(0.64, shade(base, 0.35)); g.addColorStop(1, base);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+      if (!s.display.battOnly) {
+        text(s.link ? s.link.toUpperCase() : 'OFF', 3, 3, s.link ? WHITE : DIM);
+        const vol = `VOL ${s.volume ?? '--'}`;
+        text(vol, 157 - width(vol), 3, s.macros.some(m => m.selected) ? DIM : WHITE);
+      }
+      const mode = s.stomp ? 'STOMP' : 'PRESET';
+      panel(58, 1, 44, 11, s.stomp ? focus : '#26282c');
+      center(mode, 3, s.stomp ? '#000' : WHITE);
+      tap(50, 0, 60, 14, 'toggleStomp');
+      text(s.code, 46, 17, focus, 4, 4, 1);
+      if (s.dirty) text('*', 120, 17, ORANGE, 2);
+      if (s.display.arrows && !s.stomp) { arrow(12, 30, -1, WHITE); arrow(148, 30, 1, WHITE); }
+      if (s.stomp) { text(s.stomps[0] || '-', 3, 27, WHITE); text(s.stomps[1] || '-', 157 - width(s.stomps[1] || '-'), 27, WHITE); }
+      tap(0, 14, 44, 34, 'footswitch', -1);
+      tap(116, 14, 44, 34, 'footswitch', 1);
+      center(fit(s.name, 25), 50, WHITE);
+      [[s.amp, 3], [s.ir, 4]].forEach(([b, id], i) => {
+        const y = 62 + i * 11;
+        text(b.label, 8, y, b.on ? BLOCK_COLORS[id] : DIM);
+        text(fit(b.name, 20), 32, y, b.on ? WHITE : DIM);
+        tap(0, y - 2, SCREEN_W, 11, 'editBlock', id);
+      });
+      s.macros.forEach((m) => {
+        const x = 3 + m.index * 39;
+        const c = m.selected ? focus : BLOCK_COLORS[m.block];
+        if (m.selected) panel(x - 2, 84, 38, 22, 'rgba(255,255,255,0.16)');
+        text(fit(m.label, 6), x, 86, c);
+        meter(x, 97, 34, 5, part(m), c, false);
+        tap(x - 2, 83, 39, 24, 'selectMacro', m.index);
+      });
+    } else {
+      const sel = s.rows.find(r => r.selected);
+      const color = s.page === 'edit' ? BLOCK_COLORS[s.blockId] : WHITE;
+      center(s.page === 'edit' ? `${s.block}${s.blockOn ? '' : ' OFF'}` : 'GLOBAL', 3, color);
+      if (sel.isModel) { const t = `${sel.value + 1}/${sel.max + 1}`; text(t, 157 - width(t), 3, DIM); }
+      const pitch = Math.min(26, Math.floor(SCREEN_W / s.rows.length));
+      const left = Math.round((SCREEN_W - pitch * s.rows.length) / 2);
+      s.rows.forEach((r, i) => {
+        const cx = left + pitch * i + pitch / 2;
+        const c = r.selected ? focus : color;
+        meter(Math.round(cx) - 1, 14, 3, 27, part(r), c, true);
+        center(r.isModel ? 'Mod' : ascii(r.label).replace(/^Rec /, '').slice(0, 3), 44, c, 1, 1, cx);
+        tap(left + pitch * i, 12, pitch, 42, 'row', i);
+      });
+      text(fit(sel.label, 25), 5, 58, focus);
+      dots(sel.text, 67, focus);
+      box(5, 100, 150, 2, shade(focus, 0.3));
+      box(5, 100, Math.round(150 * part(sel)), 2, focus);
+    }
+    // Blocks at the bottom: lit when on, filled when open; tap to open
+    BLOCK_TAGS.forEach((t, i) => {
+      const x = 3 + i * 17.25;
+      const open = s.page === 'edit' && s.blockId === i;
+      panel(x, 110, 16, 15, open ? BLOCK_COLORS[i] : '#16171a');
+      text(t, x + 2.5, 114, open ? '#000' : s.states[i] ? BLOCK_COLORS[i] : shade(BLOCK_COLORS[i], 0.35));
+      tap(x, 107, 17.25, 21, 'editBlock', i);
+    });
+    return areas;
+  }
 
   // Status bar: link with the app, master volume
   panel(1, 1, 52, 15, PANEL);

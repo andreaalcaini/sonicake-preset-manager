@@ -96,7 +96,9 @@ class App {
 
     const pedalView = new PedalView(document.getElementById('pedalViewOverlay'), {
       onSave: () => saveModal.open(),
-      onDrum: () => drumModal.open()
+      onDrum: () => drumModal.open(),
+      onCherryPi: () => cherryPiModal.open(),
+      skins: import.meta.env.DEV // the development page can show every firmware without a pedal
     });
 
     // Store references

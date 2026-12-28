@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { installBrowserStubs, loadSite, VirtualPedal, ROOT } from '../support/virtual-pedal.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let site, E, PedalPanel;
+let site, E, PedalPanel, firmware, cherryPi, slots;
 
 before(async () => {
   installBrowserStubs();
@@ -17,6 +17,9 @@ before(async () => {
   E = site.engine;
   site.connection.log = () => {};
   ({ PedalPanel } = await import(pathToFileURL(path.join(ROOT, 'src/core/pedal-panel.js')).href));
+  ({ firmware } = await import(pathToFileURL(path.join(ROOT, 'src/core/firmware.js')).href));
+  ({ cherryPi } = await import(pathToFileURL(path.join(ROOT, 'src/core/cherrypi.js')).href));
+  slots = await import(pathToFileURL(path.join(ROOT, 'src/core/user-slots.js')).href);
 });
 
 for (const transport of ['usb', 'ble']) {
@@ -157,3 +160,64 @@ for (const transport of ['usb', 'ble']) {
     });
   });
 }
+
+describe('aspetto e funzioni secondo il firmware', () => {
+  const plug = async (options) => {
+    slots.resetSlotCounts();
+    cherryPi.reset();
+    firmware.info = null;
+    const pedal = new VirtualPedal(site, 'usb', options);
+    pedal.attach();
+    delete site.connection.writeCommand;
+    await E.selectPreset(1, false);
+    await firmware.detect();
+    return { pedal, notes: [], panel: new PedalPanel() };
+  };
+
+  it('originale e CFW 0.5: aspetto originale, niente STOMP né macro', async () => {
+    for (const [options, name] of [[{}, 'PEDALIERA'], [{ cfw05: true }, 'CFW 0.5']]) {
+      const { panel } = await plug(options);
+      panel.toggleStomp();
+      const s = panel.screen();
+      assert.deepEqual([s.skin, s.stomp, s.macros.length, panel.firmwareName()], ['stock', false, 0, name]);
+    }
+  });
+
+  it('CherryPi: colori letti dalla pedaliera e footswitch STOMP sui blocchi assegnati', async () => {
+    const { pedal, panel } = await plug({ cfw: true });
+    assert.equal(panel.firmwareName(), 'CHERRYPI');
+    assert.deepEqual(Object.values(panel.screen().display), pedal.display);
+    panel.toggleStomp();
+    assert.deepEqual(panel.screen().stomps, ['DRV', 'DLY']);
+    const before = [...Array(9).keys()].map(i => !!E.activePreset.states[i]);
+    panel.footswitch(-1);
+    assert.deepEqual([...Array(9).keys()].map(i => !!E.activePreset.states[i]), before.map((v, i) => (i === 2 ? !v : v)));
+    assert.equal(E.currentSlot, 1);
+    panel.toggleStomp();
+    panel.footswitch(1);
+    assert.equal(E.currentSlot, 2);
+  });
+
+  it('CherryPi: una macro della schermata principale si gira con la manopola', async () => {
+    const { panel } = await plug({ cfw: true });
+    await E.setEffectType(1, 101, false);
+    await E.setEffectType(3, 301, false);
+    const free = { block: 255, param: 255, mode: 0, s: [0, 0, 0, 0, 0] };
+    cherryPi.macros = [{ ...free, block: 1, param: 1 }, { ...free, block: 9, param: 0 }, free, free];
+    assert.deepEqual(panel.screen().macros.map(m => m.label), ['Vol'], 'la macro del NAM non vale con un ampli di fabbrica');
+    const master = E.masterVolume;
+    const start = E.activePreset.parameters[1][1];
+    panel.selectMacro(0);
+    panel.turn(4);
+    assert.equal(E.activePreset.parameters[1][1], start + 4);
+    assert.equal(E.masterVolume, master);
+  });
+
+  it('CherryPi 10 + 10: nome e slot NAM 6-10 nella lista dei modelli', async () => {
+    const { panel } = await plug({ cfw: true, slots10: true });
+    assert.equal(panel.firmwareName(), 'CHERRYPI 10+10');
+    E.cloneSlotNames = Array.from({ length: 10 }, (_, i) => `Amp ${i + 1}`);
+    assert.equal(panel.modelsOf(3, 901).at(-1), 910);
+    slots.resetSlotCounts();
+  });
+});

@@ -9,7 +9,7 @@ rilasciato" in una sezione nuova, crea il tag `vX.Y.Z` e fai push del tag.
 
 ## Non ancora rilasciato
 
-- Pedaliera interattiva: la pedaliera disegnata dall'alto, da usare come quella vera. Tasti dei blocchi, manopola VOL/VALUE, footswitch, accordatore, looper e un display con preset, NAM e IR attivi, sincronizzati nei due sensi.
+- Pedaliera interattiva: la pedaliera disegnata dall'alto, da usare come quella vera. Tasti dei blocchi, manopola VOL/VALUE, footswitch, accordatore, looper e un display con preset, NAM e IR attivi, sincronizzati nei due sensi. Display, colori e funzioni seguono il firmware collegato (originale, CherryPi, 10 + 10).
 - Rate di chorus, flanger, phaser, tremolo e simili si regola a decimi di Hz, senza più arrotondare al numero intero.
 - NAM 1, Scream e una voce del riverbero inviano alla pedaliera il comando giusto.
 - Via Bluetooth il sito segue il cambio di preset fatto sulla pedaliera.

@@ -37,7 +37,7 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
 
 | Cosa | Come provarla | Stato |
 |---|---|---|
-| Pedaliera interattiva | Le 5 prove della Fase 11, a volume basso | [P] |
+| Pedaliera interattiva | Le 6 prove della Fase 11, a volume basso | [P] |
 | Attesa dell'ACK durante il flash (dal 2026-10-18) | Scrivere un Clone e un IR via USB e via BLE, la scrittura deve finire senza errori | [P] |
 | NAM 1, Scream, Rate a decimi, cambio preset via Bluetooth | Le 4 prove della Fase 10 | [P] |
 | Riconoscimento del firmware | Alla connessione, accanto al nome: "CherryPi" o la versione (Fase 2) | [P] |

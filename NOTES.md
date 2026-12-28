@@ -211,14 +211,25 @@ Fase 6 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
     looper (CC 58-64, §8e di `docs/PROTOCOL.md` **[P]**).
   - GLOBAL: volume master e quattro livelli. SAVE e DRUM aprono le finestre dell'app.
   - Il display è ricostruito dall'app: non è una copia dello schermo e non mostra i menu interni.
+- **Si adatta al firmware** riconosciuto alla connessione (`core/firmware.js`):
+  - originale e CFW 0.5: display in stile originale;
+  - CherryPi: display a punti con un colore per blocco, sfondo e colore del numero letti dalla pedaliera (`12 3E`),
+    anelli dei footswitch nel colore scelto, macro sulla schermata principale (toccarne una la dà alla manopola),
+    footswitch in modalità STOMP con i blocchi assegnati (`12 3C`). GLOBAL tenuto premuto apre "Firmware CherryPi".
+    PRESET / STOMP si sceglie sul display del disegno e non cambia la modalità della pedaliera vera;
+  - 10 + 10: gli slot NAM e IR 6-10 compaiono tra i modelli.
+  - Limite: i modelli presenti solo nel CherryPi (es. Acid) si scelgono dalla finestra "Firmware CherryPi".
+  - Con `npm run dev`, a pedaliera scollegata, sotto il disegno si può provare l'aspetto di ogni firmware.
 - Nessun comando nuovo: solo quelli già usati dal sito. Durante una scrittura non parte nulla.
 - **Verificato:** `test/engine/pedal-panel.test.mjs` 11 prove via USB e 11 via BLE (comando esatto di ogni valore
-  raggiungibile, frequenza di invio, slot vuoti esclusi, modifiche fatte sulla pedaliera), `npm test` 214/214,
+  raggiungibile, frequenza di invio, slot vuoti esclusi, modifiche fatte sulla pedaliera), 4 prove sui firmware
+  (originale, CFW 0.5, CherryPi, CherryPi 10 + 10), `npm test` 218/218,
   prova in `test:ui` su desktop e smartphone.
 - **Da provare sulla pedaliera**, a volume basso:
   1. accendere e spegnere due blocchi dal disegno, poi dalla pedaliera: i due devono restare uguali;
   2. girare la manopola: il volume master deve seguire senza salti;
   3. tenere premuto AMP, scegliere Gain e girare la manopola: il suono deve cambiare;
   4. toccare TUNER e poi un footswitch: l'accordatore deve aprirsi e chiudersi;
-  5. tenere premuto TUNER: deve aprirsi il looper; registrare, riprodurre, EXIT.
+  5. tenere premuto TUNER: deve aprirsi il looper; registrare, riprodurre, EXIT;
+  6. con il CherryPi: colori uguali a quelli della pedaliera, STOMP che accende i blocchi assegnati.
 - **Esito:** —

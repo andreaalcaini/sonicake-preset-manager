@@ -198,3 +198,27 @@ Fase 6 del [piano funzioni da SmartBox](https://claude.ai/artifact/TmDnyVHQ5ZDVy
   3. un chorus con Rate a 1,5 e poi 1,0: la velocità deve cambiare **[P]**;
   4. via Bluetooth, cambiare preset con i footswitch: il sito deve seguire **[P]**.
 - **Esito:** —
+
+## Fase 11: pedaliera interattiva (2026-12-28, ramo claude/project-thread-p91m0j)
+
+- **Fatto:** pulsante "Pedaliera" (su smartphone: menu Altro → "Pedaliera interattiva"). La pedaliera è disegnata
+  dall'alto e si usa come quella vera; disegno originale, senza marchi Sonicake. Comportamento in
+  `core/pedal-panel.js`, disegno in `components/PedalView.js`, display in `components/pedal-screen.js`.
+  - Tasti dei blocchi: tocco = acceso / spento, tenuto premuto = parametri (come dal manuale online **[P]**).
+  - Manopola VOL/VALUE: volume master, oppure il valore evidenziato sul display. Al massimo un valore ogni 40 ms
+    (un modello ogni 150 ms). Se il volume master non è noto non parte nessun comando.
+  - Footswitch: preset precedente / successivo; nel looper registra e play/stop. TUNER: accordatore, tenuto premuto
+    looper (CC 58-64, §8e di `docs/PROTOCOL.md` **[P]**).
+  - GLOBAL: volume master e quattro livelli. SAVE e DRUM aprono le finestre dell'app.
+  - Il display è ricostruito dall'app: non è una copia dello schermo e non mostra i menu interni.
+- Nessun comando nuovo: solo quelli già usati dal sito. Durante una scrittura non parte nulla.
+- **Verificato:** `test/engine/pedal-panel.test.mjs` 11 prove via USB e 11 via BLE (comando esatto di ogni valore
+  raggiungibile, frequenza di invio, slot vuoti esclusi, modifiche fatte sulla pedaliera), `npm test` 214/214,
+  prova in `test:ui` su desktop e smartphone.
+- **Da provare sulla pedaliera**, a volume basso:
+  1. accendere e spegnere due blocchi dal disegno, poi dalla pedaliera: i due devono restare uguali;
+  2. girare la manopola: il volume master deve seguire senza salti;
+  3. tenere premuto AMP, scegliere Gain e girare la manopola: il suono deve cambiare;
+  4. toccare TUNER e poi un footswitch: l'accordatore deve aprirsi e chiudersi;
+  5. tenere premuto TUNER: deve aprirsi il looper; registrare, riprodurre, EXIT.
+- **Esito:** —

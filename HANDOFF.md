@@ -1,7 +1,7 @@
 # Handoff
 
 **Leggi prima questo**, poi [AGENTS.md](AGENTS.md) (regole), [STRUCTURE.md](STRUCTURE.md) (mappa dei file) e
-l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-22 (Fase 10).
+l'ultima Fase di [NOTES.md](NOTES.md). Aggiornato il 2026-12-28 (Fase 11).
 
 ## Obiettivo
 
@@ -24,6 +24,8 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
 
 ## Punti aperti, in ordine di priorità
 
+0. **Pedaliera interattiva** (Fase 11) pronta sul ramo `claude/project-thread-p91m0j`: da unire a `master` (pubblica il
+   sito) quando Andrea approva l'aspetto, poi `node tools/sync-web.mjs` nel desktop con una prova in `tools/autotest`.
 1. **Correzioni trovate dall'app desktop** (riscrivendo il protocollo in Rust):
    - campioni IR: le catture contengono `i32` Q23, il sito scrive `f32` **[P]**;
    - `HARDWARE_FXID_TO_INTERNAL_ID` e le 3 voci errate della libreria comandi sono corrette (Fase 10).
@@ -35,6 +37,7 @@ https://sonicstudio.alcaini.it. Lo stesso frontend è l'interfaccia dell'app des
 
 | Cosa | Come provarla | Stato |
 |---|---|---|
+| Pedaliera interattiva | Le 5 prove della Fase 11, a volume basso | [P] |
 | Attesa dell'ACK durante il flash (dal 2026-10-18) | Scrivere un Clone e un IR via USB e via BLE, la scrittura deve finire senza errori | [P] |
 | NAM 1, Scream, Rate a decimi, cambio preset via Bluetooth | Le 4 prove della Fase 10 | [P] |
 | Riconoscimento del firmware | Alla connessione, accanto al nome: "CherryPi" o la versione (Fase 2) | [P] |

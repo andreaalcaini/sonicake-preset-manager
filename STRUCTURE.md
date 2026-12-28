@@ -36,6 +36,7 @@ sonicake-preset-manager/
 │   │   │   ├── protocol.js     # Framing SysEx, CRC16 (VTSI), CRC8 SMBus PEC (0x07), convertitore Low Model
 │   │   │   ├── preset-engine.js # State machine 50 preset, flash streaming (Clone AMP & IR), export/import, swap
 │   │   │   ├── firmware.js     # Riconoscimento del firmware alla connessione: originale (versione), CherryPi, CFW 0.5
+│   │   │   ├── pedal-panel.js  # Pedaliera interattiva: cosa fanno tasti, manopola e footswitch, cosa mostra il display (senza DOM)
 │   │   │   ├── randomizer.js   # Preset casuale sicuro: limiti di volume/gain/feedback, seme riproducibile, solo comandi della libreria
 │   │   │   ├── cherrypi.js     # Firmware custom CherryPi (EML CFW): rilevamento, Macro, Stomps, ACID, Display, catalogo modelli
 │   │   │   └── prst-parser.js  # Parser file .prst
@@ -47,6 +48,8 @@ sonicake-preset-manager/
 │   │   │   ├── PresetDropdown.js   # Menu a tendina della barra preset (desktop): ricerca, Utente/Fabbrica
 │   │   │   ├── UpdateBanner.js     # Barra "aggiornamento disponibile" (non ricarica durante una scrittura)
 │   │   │   ├── CherryPiModal.js    # Finestra "Firmware CherryPi" (menu Altro, solo se la pedaliera ha il CFW)
+│   │   │   ├── PedalView.js        # Pedaliera interattiva: disegno SVG originale, trascinamento, tocchi e tasti tenuti premuti
+│   │   │   ├── pedal-screen.js     # Display della pedaliera interattiva: 160x128 pixel su canvas, font a pixel, aree toccabili
 │   │   │   ├── RemoteModal.js      # Finestra "Looper e comandi" (menu Altro): looper, tap, CTRL, EXP, accordatore via CC
 │   │   │   ├── GlobalSettingsModal.js # Finestra "Impostazioni della pedaliera": volume master e livelli (12 10 / 11 11)
 │   │   │   ├── ui-feedback.js      # Avvisi (notify), dialog di testo (askText) e conferma (askConfirm)
@@ -58,7 +61,7 @@ sonicake-preset-manager/
 │   │   │   ├── compiler-bridge.js  # Client del compiler (/api sulla stessa origine, NAM → Low Model 2.696 byte)
 │   │   │   ├── tone3000.js         # API ufficiale TONE3000: OAuth PKCE nel popup, token, elenchi, download dei file
 │   │   │   └── update-check.js     # Confronta la versione compilata con /version.json pubblicato
-│   │   ├── styles/             # main.css, studio.css, tone3000.css, knobs.css, rack.css, drums-tuner.css, cherrypi.css
+│   │   ├── styles/             # main.css, studio.css, tone3000.css, knobs.css, rack.css, drums-tuner.css, cherrypi.css, pedal-view.css
 │   │   └── utils/
 │   │       └── bundle-encoder.js   # Codifica link/bundle di condivisione
 │   ├── public/                 # Grafica originale (assets/ui/), loghi TONE3000 (assets/tone3000/), manifest PWA, service worker,

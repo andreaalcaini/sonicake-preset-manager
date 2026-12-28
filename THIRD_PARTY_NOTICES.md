@@ -14,6 +14,7 @@ strumenti di build.
 | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) 3.x | MIT, © Tailwind Labs, Inc. | stili di base (preflight) nel CSS compilato |
 | [modern-normalize](https://github.com/sindresorhus/modern-normalize) | MIT, © Sindre Sorhus | incluso nel preflight di Tailwind |
 | [Vite](https://github.com/vitejs/vite) 6.x | MIT, © VoidZero Inc. e contributori | piccoli helper di runtime (modulepreload) nel bundle |
+| Font 5x7 di [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library) (`glcdfont.c`) | BSD-2-Clause, © 2012 Adafruit Industries | caratteri del display in `pedal-screen.js` |
 
 Strumenti usati solo in sviluppo e test (non distribuiti): Vite, @vitejs/plugin-basic-ssl, PostCSS, Autoprefixer,
 puppeteer-core, concurrently, tutti MIT (puppeteer-core Apache-2.0).

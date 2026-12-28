@@ -28,6 +28,7 @@ import { BackingTrackModal } from './components/BackingTrackModal.js';
 import { CherryPiModal } from './components/CherryPiModal.js';
 import { RemoteModal } from './components/RemoteModal.js';
 import { GlobalSettingsModal } from './components/GlobalSettingsModal.js';
+import { PedalView } from './components/PedalView.js';
 import { firmware, firmwareLabel } from './core/firmware.js';
 import { decodePresetBundle } from './utils/bundle-encoder.js';
 import { FEATURES, applyFeatureFlags } from './config/features.js';
@@ -93,7 +94,13 @@ class App {
     const remoteModal = new RemoteModal(document.getElementById('remoteModalOverlay'));
     const globalsModal = new GlobalSettingsModal(document.getElementById('globalsModalOverlay'));
 
+    const pedalView = new PedalView(document.getElementById('pedalViewOverlay'), {
+      onSave: () => saveModal.open(),
+      onDrum: () => drumModal.open()
+    });
+
     // Store references
+    this.pedalView = pedalView;
     this.signalChain = signalChain;
     this.moduleEditor = moduleEditor;
     this.presetList = presetList;
@@ -278,6 +285,10 @@ class App {
     document.getElementById('btnOpenCherryPi')?.addEventListener('click', () => {
       cherryPiModal.open();
     });
+
+    for (const id of ['btnOpenPedal', 'btnOpenPedalMenu']) {
+      document.getElementById(id)?.addEventListener('click', () => pedalView.open());
+    }
 
     document.getElementById('btnOpenRemote')?.addEventListener('click', () => {
       remoteModal.open();

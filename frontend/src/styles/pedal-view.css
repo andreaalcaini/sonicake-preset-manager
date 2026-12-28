@@ -1,0 +1,45 @@
+/* Pedaliera interattiva (PedalView.js) */
+.pv { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-height: 100%; }
+.pv-pedal { position: relative; width: min(100%, 1080px, (100dvh - 90px) * 1.225); filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.65)); }
+.pv-art { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+/* Display: 500,192 317x254 in the 1328x1084 drawing */
+.pv-screen { position: absolute; left: 37.65%; top: 17.71%; width: 23.87%; height: 23.43%; cursor: pointer; }
+.pv-lens { display: none; }
+.pv-close { position: absolute; top: 0; right: 0; z-index: 2; background: rgba(24, 25, 30, 0.8); }
+.pv-hint { position: relative; margin: 0; min-height: 36px; max-width: 78ch; padding: 0 12px; font-size: 13px; line-height: 18px; text-align: center; color: #b4b4bd; }
+
+.pv-art text { font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #f1f2f4; pointer-events: none; }
+.pv-label { font-size: 32px; font-weight: 600; text-anchor: middle; }
+.pv-small { font-size: 27px; }
+.pv-brand { font-size: 41px; font-weight: 800; letter-spacing: 1px; }
+.pv-brand2 { fill: #ff8a1f; }
+.pv-model { font-size: 32px; font-weight: 500; letter-spacing: 5px; text-anchor: end; }
+
+.pv-ctl { cursor: pointer; outline: none; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.pv-knob { cursor: ns-resize; }
+.pv-hit { fill: transparent; stroke: transparent; stroke-width: 3; }
+.pv-ctl:focus-visible .pv-hit { stroke: #ff8a1f; }
+.pv-center:hover .pv-hit { fill: rgba(255, 255, 255, 0.035); }
+.pv-cap { transition: transform 0.07s; }
+.pv-key.down .pv-cap, .pv-block.down .pv-cap { transform: translateY(3px); filter: brightness(0.8); }
+.pv-foot.down .pv-cap { transform: scale(0.94); }
+.pv-lit { opacity: 0; transition: opacity 0.09s; pointer-events: none; }
+.lit > .pv-lit, .lit .pv-cap .pv-lit, .pv-key.down .pv-lit { opacity: 1; }
+.pv-edit { fill: #ffb043; opacity: 0; }
+.editing .pv-edit { opacity: 1; }
+/* Footswitch rings light up with the pedal connected, red in the looper */
+.pv-ring { opacity: 0.35; transition: opacity 0.2s; }
+.pv-halo { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.linked .pv-ring { opacity: 1; }
+.linked .pv-halo { opacity: 0.6; }
+.linked .pv-foot.down .pv-halo { opacity: 1; }
+.looping [data-ctl="prev"] .pv-ring { fill: #ff5a4d; }
+.looping [data-ctl="next"] .pv-ring { fill: #49d98a; }
+
+/* Phone: the display is too small to read on the drawing, so it is repeated larger above it */
+@media (max-width: 700px) and (orientation: portrait) {
+  #pedalViewOverlay { align-items: center; }
+  .pv-lens { display: block; width: min(86%, 45dvh); aspect-ratio: 160 / 128; border: 6px solid #000; border-radius: 12px; }
+  .pv-close { top: -6px; }
+}
+@media (prefers-reduced-motion: reduce) { .pv * { transition: none !important; } }

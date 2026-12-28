@@ -744,6 +744,55 @@ describe('looper e comandi', () => {
   }
 });
 
+describe('pedaliera interattiva', () => {
+  for (const vp of [{ label: 'desktop', width: 1366, height: 860 }, { label: 'smartphone', width: 390, height: 844, isMobile: true, hasTouch: true }]) {
+    it(`${vp.label}: blocchi, parametri, manopola, footswitch e SAVE dal disegno`, async () => {
+      await page.setViewport({ ...vp, deviceScaleFactor: 1 });
+      await load({}, null);
+      const before = errors.length;
+      await page.evaluate(() => document.getElementById(innerWidth < 1024 ? 'btnOpenPedalMenu' : 'btnOpenPedal').click());
+      await sleep(400);
+      const at = (sel) => page.$eval(`#pedalViewOverlay ${sel} .pv-hit`, e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const press = async (sel, ms = 30) => { await page.mouse.move(...await at(sel)); await page.mouse.down(); await sleep(ms); await page.mouse.up(); await sleep(80); };
+      const state = () => page.evaluate(() => {
+        const e = window.app.presetEngine;
+        return {
+          slot: e.currentSlot, volume: e.masterVolume, fx1: !!e.activePreset.states[1], page: window.app.pedalView.panel.page,
+          lit: document.querySelector('[data-block="1"]').classList.contains('lit'), said: document.querySelector('.pv-screen').getAttribute('aria-label')
+        };
+      });
+      const s0 = await state();
+      await press('[data-block="1"]');
+      const s1 = await state();
+      assert.equal(s1.fx1, !s0.fx1);
+      assert.equal(s1.lit, s1.fx1);
+      await press('[data-block="8"]', 600);
+      const s2 = await state();
+      assert.equal(s2.page, 'edit');
+      assert.match(s2.said, /^RVB: Modello/);
+      if (process.env.REMOTE_SHOTS) await page.screenshot({ path: `${process.env.REMOTE_SHOTS}/${vp.label}-pedal.png` });
+      await press('[data-ctl="exit"]');
+      // Drag the knob up: louder
+      const [x, y] = await at('.pv-knob');
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 20, { steps: 5 }); await page.mouse.up();
+      await sleep(100);
+      assert.ok((await state()).volume > (s0.volume ?? 50));
+      await press('[data-ctl="next"]');
+      assert.equal((await state()).slot, s0.slot + 1);
+      await press('[data-ctl="save"]');
+      const r = await page.evaluate(() => {
+        const save = document.getElementById('saveModalOverlay');
+        const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        const pedal = document.querySelector('.pv').getBoundingClientRect();
+        return { front: save.classList.contains('active') && save.contains(front), overflow: document.documentElement.scrollWidth - innerWidth, inside: pedal.top >= 0 && pedal.bottom <= innerHeight };
+      });
+      assert.deepEqual(r, { front: true, overflow: 0, inside: true });
+      await page.evaluate(() => { document.getElementById('saveModalOverlay').classList.remove('active'); window.app.pedalView.close(); });
+      assert.equal(errors.length, before, errors.at(-1));
+    });
+  }
+});
+
 describe('menu preset (desktop)', () => {
   before(async () => {
     await page.setViewport({ width: 1366, height: 860, deviceScaleFactor: 1 });
